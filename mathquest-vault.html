@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>MathQuest Family Vault — Arithmetic Lab | Mathe-Tresor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap');
+    body { font-family: 'Nunito', sans-serif; background-color: #0b1120; color: #f8fafc; user-select: none; overflow-x: hidden; }
+    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    input[type=text], input[type=number], input[type=password] { user-select: text; }
+    /* Mobile: no double-tap zoom on buttons, bigger touch targets, safe areas on notched phones */
+    button, [role=button] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); -webkit-text-size-adjust: 100%; }
+    @media (pointer: coarse) {
+      button { min-height: 40px; }
+      input[type=range] { height: 32px; }
+      input[type=range]::-webkit-slider-thumb { height: 28px; width: 28px; }
+      input[type=range]::-moz-range-thumb { height: 28px; width: 28px; }
+    }
+    input[type=text], input[type=number], input[type=password] { font-size: 16px; } /* stops iOS zooming into inputs */
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-48px) scale(1.2); } }
+    .xp-popup { animation: floatUp 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; pointer-events: none; }
+    @keyframes slideInToast {
+      0% { transform: translateY(-100%) scale(0.9); opacity: 0; }
+      15% { transform: translateY(0) scale(1); opacity: 1; }
+      85% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-100%) scale(0.9); opacity: 0; }
+    }
+    .badge-toast { animation: slideInToast 4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes nodePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); } 50% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); } }
+    .node-active { animation: nodePulse 2.2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div id="badgeToastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center"></div>
+
+  <!-- PERSISTENT CROSS-LESSON TOP HUD -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 py-2.5 shadow-xl">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-display font-bold text-xl shadow-md">🧭</div>
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-emerald-400 font-extrabold" data-i18n="subjectTag">Arithmetic Lab • Grades 5–6</div>
+          <h1 class="text-lg sm:text-xl font-bold leading-tight text-white" data-i18n="appTitle">MathQuest Vault</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-4 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-2xl relative">
+        <div class="flex flex-col">
+          <div class="flex items-center gap-2">
+            <span id="hudRankBadge" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">Lv.1 Explorer</span>
+            <span id="hudStreak" class="text-xs font-extrabold text-amber-400 flex items-center gap-0.5" title="Consistency Streak">🔥 <span>0</span></span>
+          </div>
+          <div class="w-28 sm:w-36 h-2 bg-slate-700 rounded-full mt-1.5 overflow-hidden">
+            <div id="hudXpBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-500" style="width: 5%"></div>
+          </div>
+        </div>
+        <div class="text-right pl-2 border-l border-slate-700 relative">
+          <div class="text-[10px] uppercase text-slate-400 font-bold">XP</div>
+          <div id="hudXpText" class="font-mono-num font-bold text-sm sm:text-base text-cyan-300">0</div>
+          <div id="xpFloatAnchor" class="absolute -top-2 right-0"></div>
+        </div>
+        <div class="text-right pl-2 border-l border-slate-700 relative">
+          <div class="text-[10px] uppercase text-amber-400 font-bold" data-i18n="perkCoinsLabel">Perk Coins</div>
+          <div class="font-mono-num font-extrabold text-sm sm:text-base text-amber-300 flex items-center justify-end gap-1">
+            <span>🪙</span> <span id="hudCoinsText">0</span>
+          </div>
+          <div id="coinFloatAnchor" class="absolute -top-2 right-0"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openModal('vaultModal')" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 px-3 py-2 rounded-xl text-xs sm:text-sm font-black transition shadow-md">
+          <span>🎁</span><span data-i18n="btnVault">Reward Vault</span>
+        </button>
+        <button onclick="openModal('trophyModal')" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">
+          <span>🏆</span><span id="hudBadgeCount" class="font-mono-num text-xs">0/7</span>
+        </button>
+        <button onclick="openModal('passportModal')" class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition" title="Passport">
+          <span>🛂</span>
+        </button>
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-700" role="group" aria-label="Language Switch">
+          <button id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-xs font-black transition bg-cyan-500 text-slate-950">EN</button>
+          <button id="langBtnDe" onclick="setLanguage('de')" class="px-2 py-1 rounded-lg text-xs font-black transition text-slate-400 hover:text-white">DE</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SUB-BAR -->
+  <div class="bg-slate-900/70 border-b border-slate-800 px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700">
+        <button onclick="setDifficulty(1)" id="diffBtn1" class="px-3 py-1 rounded-lg text-xs font-extrabold transition bg-emerald-500 text-slate-950 shadow">
+          <span data-i18n="diff1">Level 1: Starter</span> <span class="opacity-80">(1x)</span>
+        </button>
+        <button onclick="setDifficulty(2)" id="diffBtn2" class="px-3 py-1 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white">
+          <span data-i18n="diff2">Level 2: Challenger</span> <span class="opacity-80">(1.5x)</span>
+        </button>
+        <button onclick="setDifficulty(3)" id="diffBtn3" class="px-3 py-1 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white">
+          <span data-i18n="diff3">Level 3: Expert</span> <span class="opacity-80">(2x)</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-3 bg-slate-800/90 border border-slate-700 px-3.5 py-1.5 rounded-xl text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-400 font-bold" data-i18n="accuracyLabel">Accuracy:</span>
+          <span id="hudAccuracy" class="font-mono-num font-extrabold text-emerald-400">100%</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-400 font-bold" data-i18n="coinBoostLabel">Coin Boost:</span>
+          <span id="hudCoinMultiplier" class="font-mono-num font-extrabold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md border border-amber-500/30">1.0x</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT: SKILL PATH -->
+    <section class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2"><span>🗺️</span> <span data-i18n="pathTitle">Arithmetic Skill Path</span></h2>
+        <span id="pathUnitBadge" class="text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Topic 1/6</span>
+      </div>
+
+      <div class="bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/30 rounded-2xl p-3.5">
+        <div class="flex items-center justify-between text-xs font-bold mb-1">
+          <span class="text-amber-300" data-i18n="nextGoalLabel">Next Family Reward Goal:</span>
+          <span id="goalFractionText" class="font-mono-num text-amber-200">0 / 120 🪙</span>
+        </div>
+        <div id="goalRewardName" class="text-sm font-extrabold text-white mb-2">🎮 +30 Min Story / Game / Screen Time</div>
+        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+          <div id="goalProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-orange-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="skillPathContainer" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+
+      <div class="border-t border-slate-800 pt-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400" data-i18n="myVouchersTitle">Unlocked Vouchers</span>
+          <button onclick="openModal('vaultModal')" class="text-xs font-bold text-amber-400 hover:underline" data-i18n="openVaultLink">Open Vault →</button>
+        </div>
+        <div id="miniVoucherList" class="space-y-1.5 text-xs text-slate-400"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: ARENA -->
+    <section class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="activeNodeIcon" class="text-2xl">🍕</span>
+            <h2 id="activeNodeTitle" class="text-xl font-bold text-white">Fractions & Sharing</h2>
+          </div>
+          <p id="activeNodeSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap bg-slate-950 p-1 rounded-xl border border-slate-700">
+          <button id="tabLearnBtn" onclick="switchArenaTab('learn')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-cyan-500 text-slate-950"><span data-i18n="tabLearn">1. Real-World Visual</span></button>
+          <button id="tabTestBtn" onclick="switchArenaTab('test')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white"><span data-i18n="tabTest">2. Mastery Check (Earn Coins!)</span></button>
+          <button id="tabShopBtn" onclick="switchArenaTab('shop')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white"><span data-i18n="tabShop">3. Shop Till Game 🛒</span></button>
+        </div>
+      </div>
+
+      <!-- LEARN -->
+      <div id="arenaLearnView" class="space-y-4">
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400" data-i18n="realWorldStoryHeader">Why This Matters in Real Life</span>
+            <span id="bilingualTermTag" class="text-xs font-bold text-indigo-300 bg-indigo-500/15 px-2.5 py-0.5 rounded-full border border-indigo-500/30"></span>
+          </div>
+          <p id="realWorldScenarioText" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+        <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-4">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-2" data-i18n="appsHeader">Where you will use this</div>
+          <ul id="realWorldApps" class="space-y-1.5 text-sm text-slate-200 leading-relaxed"></ul>
+        </div>
+        <div id="interactiveSlidersBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+          <canvas id="realWorldCanvas" width="760" height="310" class="w-full h-auto rounded-xl block"></canvas>
+          <div id="canvasFormulaBar" class="mt-2.5 text-center font-mono-num text-sm sm:text-base font-bold text-emerald-400 bg-slate-900 py-2 px-3 rounded-xl border border-slate-800"></div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-3">
+          <button id="bossStartBtn" onclick="startBossRound()" class="bg-slate-800 border border-slate-600 text-slate-400 font-black px-5 py-2.5 rounded-xl text-sm transition"></button>
+          <button onclick="switchArenaTab('test')" class="bg-gradient-to-r from-emerald-400 to-cyan-500 hover:from-emerald-300 hover:to-cyan-400 text-slate-950 font-black px-5 py-2.5 rounded-xl text-sm transition shadow-lg" data-i18n="btnReadyForTest">Start Mastery Check →</button>
+        </div>
+      </div>
+
+      <!-- TEST -->
+      <div id="arenaTestView" class="hidden space-y-4">
+        <div id="bossBar" class="hidden flex items-center justify-between bg-rose-950/50 border border-rose-500/40 px-4 py-2.5 rounded-2xl">
+          <span class="text-sm font-black text-rose-300">👹 <span id="bossBarTitle"></span></span>
+          <span id="bossHearts" class="text-lg tracking-wider"></span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 px-4 py-2.5 rounded-2xl">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400" data-i18n="questionStepLabel">Challenge:</span>
+            <div id="questionDots" class="flex gap-1.5"></div>
+          </div>
+          <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+            <span data-i18n="potentialRewardLabel">Payout with Streak & Accuracy:</span>
+            <span id="potentialCoinsTag" class="font-mono-num bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/40">+20 🪙</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-5 space-y-3">
+          <div class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30" id="questionContextTag">Real-World Test</div>
+          <p id="questionText" class="text-base sm:text-lg font-bold text-white leading-relaxed"></p>
+          <div id="testHintBox" class="hidden bg-slate-900 border border-indigo-500/30 rounded-xl p-3 text-xs text-indigo-200 leading-relaxed"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="flex-1 flex items-center gap-2 bg-slate-950 border-2 border-slate-700 focus-within:border-cyan-400 rounded-2xl px-4 py-2.5">
+            <input type="text" id="testAnswerInput" placeholder="?" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" onkeydown="if(event.key==='Enter') checkTestAnswer()"
+              class="w-full bg-transparent font-mono-num text-2xl font-extrabold text-white outline-none" />
+            <span id="testUnitLabel" class="text-xs sm:text-sm font-extrabold text-slate-400 shrink-0"></span>
+          </div>
+          <button id="checkAnswerBtn" onclick="checkTestAnswer()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-6 py-3 rounded-2xl text-base transition shadow-lg shrink-0" data-i18n="btnCheckAnswer">Check Answer</button>
+        </div>
+
+        <div id="testFeedbackBanner" class="hidden rounded-2xl p-4 border text-sm leading-relaxed"></div>
+
+        <div class="flex items-center justify-between pt-1">
+          <button onclick="revealTestHint()" class="text-xs font-extrabold text-indigo-300 hover:text-indigo-200 underline" data-i18n="btnShowStepHint">💡 Show Step-by-Step Hint (−20% coin bonus)</button>
+          <button id="nextQuestionBtn" onclick="advanceTestQuestion()" class="hidden bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black px-5 py-2.5 rounded-xl text-sm transition" data-i18n="btnContinue">Continue →</button>
+        </div>
+      </div>
+
+      <!-- SHOP TILL GAME -->
+      <div id="arenaShopView" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 px-4 py-2.5 rounded-2xl">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400" data-i18n="shopCustomerLabel">Customer:</span>
+            <div id="shopDots" class="flex gap-1.5"></div>
+          </div>
+          <span class="text-xs font-bold text-amber-300" data-i18n="shopReward">Perfect till = bonus coins</span>
+        </div>
+
+        <div class="bg-slate-950 border border-amber-500/30 rounded-2xl p-5">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2" data-i18n="shopOrderHeader">Customer order</div>
+          <ul id="shopOrderList" class="space-y-1.5 text-sm sm:text-base text-white font-bold"></ul>
+          <p id="shopPayLine" class="mt-3 text-sm text-slate-300"></p>
+          <p id="shopShareLine" class="mt-1 text-sm text-slate-300"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="bg-slate-950 border-2 border-slate-700 focus-within:border-cyan-400 rounded-2xl px-4 py-2.5 block">
+            <span class="block text-[11px] font-extrabold uppercase text-slate-400" data-i18n="shopTotalLabel">1. Total (× then +)</span>
+            <input type="text" id="shopTotalInput" inputmode="numeric" autocomplete="off" placeholder="?" class="w-full bg-transparent font-mono-num text-xl font-extrabold text-white outline-none" />
+          </label>
+          <label class="bg-slate-950 border-2 border-slate-700 focus-within:border-cyan-400 rounded-2xl px-4 py-2.5 block">
+            <span class="block text-[11px] font-extrabold uppercase text-slate-400" data-i18n="shopChangeLabel">2. Change (−)</span>
+            <input type="text" id="shopChangeInput" inputmode="numeric" autocomplete="off" placeholder="?" class="w-full bg-transparent font-mono-num text-xl font-extrabold text-white outline-none" />
+          </label>
+          <label class="bg-slate-950 border-2 border-slate-700 focus-within:border-cyan-400 rounded-2xl px-4 py-2.5 block">
+            <span class="block text-[11px] font-extrabold uppercase text-slate-400" data-i18n="shopShareLabel">3. Each friend pays (÷)</span>
+            <input type="text" id="shopShareInput" inputmode="numeric" autocomplete="off" placeholder="?" onkeydown="if(event.key==='Enter') checkShopOrder()" class="w-full bg-transparent font-mono-num text-xl font-extrabold text-white outline-none" />
+          </label>
+        </div>
+
+        <div id="shopFeedback" class="hidden rounded-2xl p-4 border text-sm leading-relaxed"></div>
+
+        <div class="flex items-center justify-between">
+          <button id="shopCheckBtn" onclick="checkShopOrder()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-6 py-3 rounded-2xl text-base transition shadow-lg" data-i18n="shopCheckBtn">Ring it up</button>
+          <button id="shopNextBtn" onclick="nextShopCustomer()" class="hidden bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black px-5 py-2.5 rounded-xl text-sm transition" data-i18n="shopNextBtn">Next customer →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VAULT MODAL -->
+  <div id="vaultModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-2xl font-bold text-amber-300 flex items-center gap-2"><span>🎁</span> <span data-i18n="vaultModalTitle">Family Reward Vault</span></h2>
+        <button onclick="closeModal('vaultModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" aria-label="Close">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-4" data-i18n="vaultSubtitle">Earn Perk Coins through accurate, consistent math practice and redeem real-life family vouchers!</p>
+      <div class="bg-slate-950 border border-amber-500/30 rounded-2xl p-3.5 mb-4 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase text-slate-400" data-i18n="availableBalance">Available Balance:</span>
+        <span class="font-mono-num text-2xl font-black text-amber-300">🪙 <span id="vaultCoinBalance">0</span></span>
+      </div>
+      <div id="rewardCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
+
+      <div class="border-t border-slate-800 pt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-emerald-300 uppercase tracking-wider" data-i18n="redeemedCouponsHeader">Your Redeemed Vouchers</h3>
+          <button onclick="toggleParentPinBox()" class="text-xs font-bold text-slate-400 hover:text-white underline" data-i18n="parentSettingsBtn">🔒 Parent Guardrails (PIN: 1234)</button>
+        </div>
+        <div id="parentPinBox" class="hidden bg-slate-950 border border-slate-700 rounded-2xl p-3.5 mb-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <input type="password" id="parentPinInput" maxlength="4" placeholder="PIN (1234)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono-num text-white w-28" />
+            <button onclick="unlockParentSettings()" class="bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold px-3 py-1.5 rounded-lg" data-i18n="btnUnlock">Unlock</button>
+          </div>
+          <div id="parentControlsArea" class="hidden pt-2 border-t border-slate-800 space-y-2 text-xs">
+            <p class="text-slate-400" data-i18n="parentAdjustHelp">Adjust coin prices or reset monthly voucher limits:</p>
+            <div id="parentPriceEditor" class="space-y-2"></div>
+            <button onclick="resetMonthlyCaps()" class="bg-rose-500/20 border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg font-bold" data-i18n="btnResetCaps">Reset Monthly Redemption Limits</button>
+          </div>
+        </div>
+        <div id="vaultVoucherHistory" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TROPHY MODAL -->
+  <div id="trophyModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-bold text-amber-300 flex items-center gap-2"><span>🏆</span> <span data-i18n="trophyModalTitle">Explorer Trophy Case</span></h2>
+        <button onclick="closeModal('trophyModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" aria-label="Close">✕</button>
+      </div>
+      <div id="badgeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- PASSPORT MODAL -->
+  <div id="passportModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-2xl font-bold text-cyan-300 flex items-center gap-2"><span>🛂</span> <span data-i18n="passportTitle">Explorer Passport</span></h2>
+        <button onclick="closeModal('passportModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" aria-label="Close">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-4 leading-relaxed" data-i18n="passportDesc">Your XP, streak, Perk Coins, and badges are saved automatically. Copy your Passport Code to carry progress across subjects!</p>
+      <label class="block text-xs font-bold uppercase text-slate-400 mb-1" data-i18n="yourCodeLabel">Your Passport Code</label>
+      <div class="flex gap-2 mb-4">
+        <input id="passportExportInput" type="text" readonly class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono-num text-xs text-emerald-400" />
+        <button onclick="copyPassportCode()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-3 py-2 rounded-xl text-xs shrink-0" data-i18n="btnCopy">Copy</button>
+      </div>
+      <label class="block text-xs font-bold uppercase text-slate-400 mb-1" data-i18n="importCodeLabel">Restore From Code</label>
+      <div class="flex gap-2">
+        <input id="passportImportInput" type="text" placeholder="EXP-..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono-num text-xs text-white" />
+        <button onclick="importPassportCode()" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-3 py-2 rounded-xl text-xs shrink-0" data-i18n="btnLoad">Load</button>
+      </div>
+      <p id="passportStatusMsg" class="text-xs text-emerald-400 mt-2 hidden"></p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (EN / DE)
+    // =========================================================================
+    const I18N = {
+      en: {
+        subjectTag: "Arithmetic Lab • Grades 5–6",
+        appTitle: "MathQuest Vault",
+        perkCoinsLabel: "Perk Coins",
+        btnVault: "Reward Vault",
+        diff1: "Level 1: Starter",
+        diff2: "Level 2: Challenger",
+        diff3: "Level 3: Expert",
+        accuracyLabel: "Accuracy:",
+        coinBoostLabel: "Coin Boost:",
+        pathTitle: "Arithmetic Skill Path",
+        topicWord: "Topic",
+        nextGoalLabel: "Next Family Reward Goal:",
+        myVouchersTitle: "Unlocked Vouchers",
+        openVaultLink: "Open Vault →",
+        tabLearn: "1. Real-World Visual",
+        tabTest: "2. Mastery Check (Earn Coins!)",
+        realWorldStoryHeader: "Why This Matters in Real Life",
+        appsHeader: "Where you will use this",
+        tabShop: "3. Shop Till Game 🛒",
+        shopCustomerLabel: "Customer:",
+        shopReward: "Perfect till = bonus coins",
+        shopOrderHeader: "Customer order",
+        shopTotalLabel: "1. Total (× then +)",
+        shopChangeLabel: "2. Change (−)",
+        shopShareLabel: "3. Each friend pays (÷)",
+        shopCheckBtn: "Ring it up",
+        shopNextBtn: "Next customer →",
+        multiStepTag: "Expert multi-step problem",
+        bossTag: "Boss question",
+        bossTitleText: "Boss Round",
+        bossLocked: "🔒 Boss Round (finish the Mastery Check first)",
+        bossReady: "👹 Fight the Boss Round",
+        bossDone: "👹 Boss defeated – fight again",
+        btnReadyForTest: "Start Mastery Check →",
+        questionStepLabel: "Challenge:",
+        potentialRewardLabel: "Payout with Streak & Accuracy:",
+        questionContextTag: "Real-World Test",
+        btnCheckAnswer: "Check Answer",
+        btnShowStepHint: "💡 Show Step-by-Step Hint (−20% coin bonus)",
+        btnContinue: "Continue →",
+        vaultModalTitle: "Family Reward Vault",
+        vaultSubtitle: "Earn Perk Coins through accurate, consistent math practice and redeem real-life family vouchers!",
+        availableBalance: "Available Balance:",
+        redeemedCouponsHeader: "Your Redeemed Vouchers",
+        parentSettingsBtn: "🔒 Parent Guardrails (PIN: 1234)",
+        btnUnlock: "Unlock",
+        parentAdjustHelp: "Adjust coin prices or reset monthly voucher limits:",
+        btnResetCaps: "Reset Monthly Redemption Limits",
+        trophyModalTitle: "Explorer Trophy Case",
+        passportTitle: "Explorer Passport",
+        passportDesc: "Your XP, streak, Perk Coins, and badges are saved automatically. Copy your Passport Code to carry progress across subjects!",
+        yourCodeLabel: "Your Passport Code",
+        btnCopy: "Copy",
+        importCodeLabel: "Restore From Code",
+        btnLoad: "Load",
+        copiedMsg: "Passport code copied!",
+        loadedMsg: "Progress restored!",
+        invalidCodeMsg: "Invalid code.",
+        ranks: ["Explorer", "Investigator", "Specialist", "Master"],
+        redeemBtn: "Redeem",
+        capReached: "Monthly Limit Reached",
+        needMoreCoins: "Need more coins",
+        noVouchersYet: "No vouchers redeemed yet—complete a Mastery Check to earn coins!",
+        markUsedBtn: "Mark Used",
+        usedLabel: "Used"
+      },
+      de: {
+        subjectTag: "Arithmetik-Labor • Klasse 5–6",
+        appTitle: "Mathe-Tresor",
+        perkCoinsLabel: "Belohnungs-Münzen",
+        btnVault: "Belohnungen",
+        diff1: "Level 1: Einsteiger",
+        diff2: "Level 2: Fortgeschritten",
+        diff3: "Level 3: Profi",
+        accuracyLabel: "Genauigkeit:",
+        coinBoostLabel: "Münz-Bonus:",
+        pathTitle: "Arithmetik-Lernpfad",
+        topicWord: "Thema",
+        nextGoalLabel: "Nächstes Familien-Ziel:",
+        myVouchersTitle: "Eingelöste Gutscheine",
+        openVaultLink: "Tresor öffnen →",
+        tabLearn: "1. Alltags-Beispiel",
+        tabTest: "2. Wissens-Check (Münzen!)",
+        realWorldStoryHeader: "Wofür du das im echten Leben brauchst",
+        appsHeader: "Hier brauchst du das im Alltag",
+        tabShop: "3. Kassen-Spiel 🛒",
+        shopCustomerLabel: "Kunde:",
+        shopReward: "Fehlerfreie Kasse = Bonus-Münzen",
+        shopOrderHeader: "Bestellung des Kunden",
+        shopTotalLabel: "1. Gesamtpreis (mal, dann plus)",
+        shopChangeLabel: "2. Wechselgeld (minus)",
+        shopShareLabel: "3. Jeder Freund zahlt (geteilt)",
+        shopCheckBtn: "Kassieren",
+        shopNextBtn: "Nächster Kunde →",
+        multiStepTag: "Profi-Aufgabe mit mehreren Schritten",
+        bossTag: "Boss-Frage",
+        bossTitleText: "Boss-Runde",
+        bossLocked: "🔒 Boss-Runde (erst den Wissens-Check schaffen)",
+        bossReady: "👹 Boss-Runde starten",
+        bossDone: "👹 Boss besiegt – noch einmal kämpfen",
+        btnReadyForTest: "Wissens-Check starten →",
+        questionStepLabel: "Aufgabe:",
+        potentialRewardLabel: "Gewinn mit Serie & Genauigkeit:",
+        questionContextTag: "Alltags-Aufgabe",
+        btnCheckAnswer: "Prüfen",
+        btnShowStepHint: "💡 Schritt-für-Schritt-Tipp (−20% Münz-Bonus)",
+        btnContinue: "Weiter →",
+        vaultModalTitle: "Familien-Belohnungstresor",
+        vaultSubtitle: "Sammle Münzen durch genaues, regelmäßiges Rechnen und löse echte Familien-Gutscheine ein!",
+        availableBalance: "Aktuelles Guthaben:",
+        redeemedCouponsHeader: "Deine Gutscheine",
+        parentSettingsBtn: "🔒 Eltern-Einstellungen (PIN: 1234)",
+        btnUnlock: "Entsperren",
+        parentAdjustHelp: "Passe Münzpreise an oder setze Monatslimits zurück:",
+        btnResetCaps: "Monatslimits zurücksetzen",
+        trophyModalTitle: "Entdecker-Trophäenschrank",
+        passportTitle: "Entdecker-Reisepass",
+        passportDesc: "Deine XP, Serie, Münzen und Abzeichen werden automatisch gespeichert. Kopiere deinen Code für andere Fächer!",
+        yourCodeLabel: "Dein Reisepass-Code",
+        btnCopy: "Kopieren",
+        importCodeLabel: "Code laden",
+        btnLoad: "Laden",
+        copiedMsg: "Code kopiert!",
+        loadedMsg: "Fortschritt geladen!",
+        invalidCodeMsg: "Ungültiger Code.",
+        ranks: ["Entdecker", "Forscher", "Spezialist", "Meister"],
+        redeemBtn: "Einlösen",
+        capReached: "Monatslimit erreicht",
+        needMoreCoins: "Zu wenig Münzen",
+        noVouchersYet: "Noch keine Gutscheine – schließe einen Wissens-Check ab!",
+        markUsedBtn: "Als eingelöst markieren",
+        usedLabel: "Eingelöst"
+      }
+    };
+
+    // =========================================================================
+    // 2. FAMILY REWARDS
+    // =========================================================================
+    const DEFAULT_REWARDS = [
+      { id: "extra_30_screen", icon: "🎮", en: "+30 Min Story / Game / Screen Time", de: "+30 Min. Geschichte / Spiel / Bildschirmzeit",
+        descEn: "Add 30 extra minutes to your weekend game, audiobook, or screen budget.", descDe: "30 Minuten extra für dein Spiel-, Hörbuch- oder Bildschirmzeit-Konto.", cost: 120, monthlyCap: 4, streakReq: 0 },
+      { id: "mom_massage", icon: "💆", en: "+1 Relaxing Massage from Mom (10 Min)", de: "+1 Entspannungs-Massage von Mama (10 Min.)",
+        descEn: "A 10-minute shoulder or back massage after homework or before bedtime.", descDe: "10 Minuten Schulter- oder Rückenmassage nach den Hausaufgaben oder vorm Schlafen.", cost: 240, monthlyCap: 3, streakReq: 3 },
+      { id: "dinner_pick", icon: "🍕", en: "Chef's Choice: Pick Family Dinner", de: "Chefkoch-Wahl: Familien-Abendessen aussuchen",
+        descEn: "Choose what the family cooks or orders for dinner this week.", descDe: "Entscheide, was diese Woche für die Familie gekocht oder bestellt wird.", cost: 350, monthlyCap: 2, streakReq: 4 },
+      { id: "movie_month", icon: "🎬", en: "+1 Movie Pick for the Month", de: "+1 Film-Wahl für den Monat",
+        descEn: "Pick the featured family movie night film (popcorn included!).", descDe: "Suche den Hauptfilm für den Familien-Filmabend aus (inklusive Popcorn!).", cost: 550, monthlyCap: 1, streakReq: 5 }
+    ];
+
+    // =========================================================================
+    // 3. SIX ARITHMETIC SKILL NODES
+    // =========================================================================
+    const ARITHMETIC_NODES = [
+      {
+        id: "addition", icon: "➕",
+        enTitle: "Addition: Saving Up", deTitle: "Addition: Geld sparen",
+        enSub: "Putting amounts together to find a total", deSub: "Mengen zusammenfügen und die Summe finden",
+        enTerm: "Addition = Addition (Summand + Summand = Summe)", deTerm: "Addition = Addition: 1. Summand + 2. Summand = Summe",
+        enStory: "You have €18 in your piggy bank and get €14 for your birthday. Putting the two amounts together is addition: 18 + 14 = 32. Each coin below is €1, so you can see the two groups join into one total.",
+        deStory: "In deiner Spardose sind 18 € und zum Geburtstag bekommst du 14 €. Beide Beträge zusammenzulegen ist Addition: 18 + 14 = 32. Jede Münze unten ist 1 €, so siehst du, wie sich die zwei Gruppen zu einer Summe verbinden.",
+        sliders: [
+          { en: "Piggy bank (€)", de: "Spardose (€)", min: 1, max: 50, step: 1, val: 18 },
+          { en: "Birthday money (€)", de: "Geburtstagsgeld (€)", min: 1, max: 50, step: 1, val: 14 }
+        ]
+      },
+      {
+        id: "subtraction", icon: "➖",
+        enTitle: "Subtraction: Spending & Change", deTitle: "Subtraktion: Ausgeben & Wechselgeld",
+        enSub: "Taking away to find what is left or the difference", deSub: "Wegnehmen, um den Rest oder den Unterschied zu finden",
+        enTerm: "Subtraction = Subtraktion (Minuend − Subtrahend = Differenz)", deTerm: "Subtraktion = Subtraction: Minuend − Subtrahend = Differenz",
+        enStory: "You have €40 and buy a game for €15. How much is left? 40 − 15 = 25. Subtraction also tells you the difference between two numbers, like how much taller one friend is than another.",
+        deStory: "Du hast 40 € und kaufst ein Spiel für 15 €. Wie viel bleibt übrig? 40 − 15 = 25. Mit Subtraktion findest du auch den Unterschied zwischen zwei Zahlen, zum Beispiel wie viel größer ein Freund ist als ein anderer.",
+        sliders: [
+          { en: "Money you have (€)", de: "Dein Geld (€)", min: 20, max: 60, step: 1, val: 40 },
+          { en: "Price of the game (€)", de: "Preis des Spiels (€)", min: 1, max: 20, step: 1, val: 15 }
+        ]
+      },
+      {
+        id: "multiplication", icon: "✖️",
+        enTitle: "Multiplication: Equal Groups", deTitle: "Multiplikation: Gleiche Gruppen",
+        enSub: "Rows, packs and repeated adding", deSub: "Reihen, Packungen und wiederholtes Addieren",
+        enTerm: "Multiplication = Multiplikation (Faktor × Faktor = Produkt)", deTerm: "Multiplikation = Multiplication: 1. Faktor × 2. Faktor = Produkt",
+        enStory: "An egg tray has 6 rows with 8 eggs in each row. Instead of adding 8 + 8 + 8 + 8 + 8 + 8, you multiply: 6 × 8 = 48. Whenever you see equal groups, multiplication is the shortcut.",
+        deStory: "In einer Eierpalette sind 6 Reihen mit je 8 Eiern. Statt 8 + 8 + 8 + 8 + 8 + 8 zu rechnen, multiplizierst du: 6 × 8 = 48. Immer wenn du gleich große Gruppen siehst, ist Mal-Rechnen die Abkürzung.",
+        sliders: [
+          { en: "Rows (groups)", de: "Reihen (Gruppen)", min: 1, max: 10, step: 1, val: 6 },
+          { en: "Items per row", de: "Stück pro Reihe", min: 1, max: 10, step: 1, val: 8 }
+        ]
+      },
+      {
+        id: "division", icon: "➗",
+        enTitle: "Division: Fair Sharing", deTitle: "Division: Gerecht teilen",
+        enSub: "Sharing equally, grouping and remainders", deSub: "Gleich verteilen, Gruppen bilden und Rest",
+        enTerm: "Division = Division (Dividend ÷ Divisor = Quotient)", deTerm: "Division = Division: Dividend ÷ Divisor = Quotient (+ Rest)",
+        enStory: "You share 24 stickers equally between 4 friends. Each friend gets 24 ÷ 4 = 6 stickers. If the stickers do not split evenly, some are left over. That leftover is the remainder.",
+        deStory: "Du verteilst 24 Sticker gleichmäßig auf 4 Freunde. Jeder bekommt 24 ÷ 4 = 6 Sticker. Wenn die Sticker nicht glatt aufgehen, bleiben welche übrig. Das ist der Rest.",
+        sliders: [
+          { en: "Stickers to share", de: "Sticker zum Verteilen", min: 6, max: 60, step: 1, val: 24 },
+          { en: "Number of friends", de: "Anzahl Freunde", min: 2, max: 10, step: 1, val: 4 }
+        ]
+      },
+      {
+        id: "fractions", icon: "🍕",
+        enTitle: "Fractions & Pizza Slices", deTitle: "Brüche & Pizzastücke",
+        enSub: "Numerator, Denominator & Equivalent Parts", deSub: "Zähler, Nenner & gleichwertige Bruchteile",
+        enTerm: "Fraction = Bruch (Zähler / Nenner)", deTerm: "Bruch = Fraction: Zähler (oben) & Nenner (unten)",
+        enStory: "Suppose a family pizza is cut into 8 equal slices (denominator = 8) and you eat 3 slices (numerator = 3). That is 3/8 of the pizza! Understanding fractions helps when sharing pizzas, chocolate bars, or measuring baking ingredients.",
+        deStory: "Angenommen, eine Pizza ist in 8 gleich große Stücke geteilt (Nenner = 8) und du isst 3 Stücke (Zähler = 3). Das sind 3/8 der Pizza! Brüche helfen dir beim Teilen von Pizzen oder Schokolade und beim Abmessen von Zutaten.",
+        sliders: [
+          { en: "Eaten Slices (Numerator)", de: "Gegessene Stücke (Zähler)", min: 1, max: 12, step: 1, val: 3 },
+          { en: "Total Slices (Denominator)", de: "Stücke gesamt (Nenner)", min: 2, max: 12, step: 1, val: 8 }
+        ]
+      },
+      {
+        id: "rounding", icon: "🎯",
+        enTitle: "Rounding & Smart Estimates", deTitle: "Runden & Überschlagen",
+        enSub: "Rounding to Tens, Hundreds & Thousands", deSub: "Runden auf Zehner, Hunderter & Tausender",
+        enTerm: "Rounding = Runden (ab 5 aufrunden)", deTerm: "Runden = Rounding (0–4 abrunden, 5–9 aufrunden)",
+        enStory: "When checking if your €28 pocket money covers a €14 game and a €12 snack, rounding helps you estimate fast! Digits 0–4 round down; digits 5–9 round up.",
+        deStory: "Wenn du schnell überschlagen willst, ob dein Geld für ein Spiel und einen Snack reicht, hilft dir Runden! Bei 0 bis 4 rundest du ab, bei 5 bis 9 rundest du auf.",
+        sliders: [
+          { en: "Number to Round", de: "Zahl zum Runden", min: 10, max: 999, step: 1, val: 147 },
+          { en: "Round to (10 or 100)", de: "Runden auf (10 oder 100)", min: 10, max: 100, step: 90, val: 10 }
+        ]
+      },
+      {
+        id: "decimals", icon: "⚖️",
+        enTitle: "Decimals, Prices & Weights", deTitle: "Dezimalzahlen, Preise & Gewicht",
+        enSub: "Tenths, Hundredths & Decimal Place Value", deSub: "Zehntel, Hundertstel & Kommazahlen",
+        enTerm: "Decimals = Dezimalzahlen (Kommazahlen)", deTerm: "Dezimalzahlen = Decimals: Einer, Zehntel, Hundertstel",
+        enStory: "Price tags like €3.45 or fruit weights like 1.5 kg use decimals! The first digit after the decimal point is tenths (0.1), and the second is hundredths (0.01).",
+        deStory: "Preisschilder wie 3,45 € oder Obstgewichte wie 1,5 kg nutzen Dezimalzahlen! Die erste Stelle nach dem Komma sind Zehntel (0,1), die zweite Hundertstel (0,01).",
+        sliders: [
+          { en: "Whole Units (Ones)", de: "Ganze Einheiten (Einer)", min: 0, max: 9, step: 1, val: 2 },
+          { en: "Tenths (0.1 steps)", de: "Zehntel (0,1er-Schritte)", min: 0, max: 9, step: 1, val: 6 }
+        ]
+      },
+      {
+        id: "negatives", icon: "🌡️",
+        enTitle: "Negative Numbers & Zero", deTitle: "Negative Zahlen & Null",
+        enSub: "Below Zero Temperatures, Elevations & Balances", deSub: "Minusgrade, Tiefen & Kontostand unter Null",
+        enTerm: "Negative numbers = Negative Zahlen (unter 0)", deTerm: "Negative Zahlen = Negatives: links bzw. unter der Null",
+        enStory: "Winter mornings can drop to −4 °C, submarines dive below sea level, and borrowing €5 puts your balance at −5 €! Moving left or down on a number line goes into negative numbers.",
+        deStory: "Im Winter kann es −4 °C kalt sein, U-Boote tauchen unter den Meeresspiegel und wer sich 5 € leiht, steht bei −5 €! Auf dem Zahlenstrahl geht es nach links oder unten ins Minus.",
+        sliders: [
+          { en: "Start Value (°C / €)", de: "Startwert (°C / €)", min: -15, max: 15, step: 1, val: -3 },
+          { en: "Change (+ / − Shift)", de: "Veränderung (+ / − Schritt)", min: -10, max: 10, step: 1, val: -4 }
+        ]
+      },
+      {
+        id: "ratios", icon: "🧃",
+        enTitle: "Ratios & Comparisons", deTitle: "Verhältnisse & Vergleiche",
+        enSub: "Part-to-Part Ratios, Scaling & Best-Value Checks", deSub: "Verhältnisse (a : b), Vergrößern & Vergleichen",
+        enTerm: "Ratio = Verhältnis (a : b)", deTerm: "Verhältnis = Ratio: z. B. 1 Teil Saft : 3 Teile Wasser",
+        enStory: "Mixing fruit cordial with water in a 1 : 3 ratio means 1 cup of syrup for every 3 cups of water. If you double the recipe to 2 cups of syrup, you need 6 cups of water to keep the exact same taste!",
+        deStory: "Wenn du Sirup und Wasser im Verhältnis 1 : 3 mischst, nimmst du auf 1 Teil Sirup genau 3 Teile Wasser. Verdoppelst du auf 2 Teile Sirup, brauchst du 6 Teile Wasser, damit der Geschmack gleich bleibt!",
+        sliders: [
+          { en: "Part A (Syrup / Red)", de: "Teil A (Sirup / Rot)", min: 1, max: 6, step: 1, val: 2 },
+          { en: "Part B (Water / Blue)", de: "Teil B (Wasser / Blau)", min: 1, max: 8, step: 1, val: 3 }
+        ]
+      },
+      {
+        id: "factors_multiples", icon: "🧱",
+        enTitle: "Factors & Multiples", deTitle: "Teiler & Vielfache",
+        enSub: "Divisors, Multiples & Equal Groupings", deSub: "Teiler (passt ohne Rest) & Vielfache (Mal-Reihe)",
+        enTerm: "Factors & Multiples = Teiler & Vielfache", deTerm: "Teiler & Vielfache = Factors & Multiples",
+        enStory: "Want to pack 12 stickers into equal envelopes with zero leftovers? The factors of 12 are 1, 2, 3, 4, 6, and 12! Meanwhile, multiples of 4 are 4, 8, 12, 16, 20... (the 4-times table).",
+        deStory: "Du willst 12 Sticker ohne Rest gleichmäßig auf Umschläge verteilen? Die Teiler von 12 sind 1, 2, 3, 4, 6 und 12! Vielfache von 4 sind dagegen 4, 8, 12, 16, 20 … (die 4er-Reihe).",
+        sliders: [
+          { en: "Target Number", de: "Untersuchte Zahl", min: 6, max: 36, step: 1, val: 12 },
+          { en: "Group Size / Base", de: "Gruppengröße / Basis", min: 2, max: 12, step: 1, val: 4 }
+        ]
+      }
+    ];
+
+    // Real-life uses shown under each story
+    const NODE_APPS = {
+      addition: {
+        en: ["🛒 Shopping: adding up prices in your basket before you reach the till.", "⚽ Sports: adding the goals of both halves to get the final score.", "🎮 Games: collecting points from several levels into one high score."],
+        de: ["🛒 Einkaufen: Preise im Korb zusammenrechnen, bevor du an der Kasse bist.", "⚽ Sport: die Tore beider Halbzeiten zum Endstand addieren.", "🎮 Spiele: Punkte aus mehreren Leveln zu einem Highscore zusammenzählen."]
+      },
+      subtraction: {
+        en: ["💶 Change: paying €20 for a €13 snack and checking you get €7 back.", "📖 Reading: 120 pages in the book and you read 45, so how many are left?", "🕒 Time: a film starts in 50 minutes and 15 have passed, so how long do you still wait?"],
+        de: ["💶 Wechselgeld: Du zahlst 20 € für einen Snack von 13 € und prüfst, ob du 7 € zurückbekommst.", "📖 Lesen: Das Buch hat 120 Seiten, du hast 45 gelesen. Wie viele sind noch übrig?", "🕒 Zeit: Der Film beginnt in 50 Minuten, 15 sind vorbei. Wie lange wartest du noch?"]
+      },
+      multiplication: {
+        en: ["🥚 Packs: 6 cartons with 12 eggs each, so how many eggs in total?", "🎟️ Tickets: 5 tickets at €8 each cost 5 × 8 = €40.", "🪑 Seats: a hall with 15 rows of 20 seats holds 300 people."],
+        de: ["🥚 Packungen: 6 Kartons mit je 12 Eiern. Wie viele Eier sind das insgesamt?", "🎟️ Tickets: 5 Karten zu je 8 € kosten 5 × 8 = 40 €.", "🪑 Sitzplätze: Eine Halle mit 15 Reihen zu je 20 Plätzen fasst 300 Personen."]
+      },
+      division: {
+        en: ["🍕 Sharing: 3 friends split a €27 pizza bill, so each pays €9.", "🚌 Planning: 50 children, 8 seats per minibus, so how many full buses and who is left?", "🏃 Speed: 12 km in 3 hours means 4 km every hour."],
+        de: ["🍕 Teilen: 3 Freunde teilen sich eine Pizzarechnung von 27 €, jeder zahlt 9 €.", "🚌 Planung: 50 Kinder, 8 Plätze pro Kleinbus. Wie viele volle Busse gibt es und wer bleibt übrig?", "🏃 Tempo: 12 km in 3 Stunden sind 4 km pro Stunde."]
+      },
+      fractions: {
+        en: ["🍕 Food: sharing a pizza or chocolate bar into equal parts.", "🥛 Cooking: a recipe needs 3/4 of a litre of milk.", "⏱️ Time: a quarter of an hour is 15 minutes."],
+        de: ["🍕 Essen: Pizza oder Schokolade in gleiche Teile teilen.", "🥛 Kochen: Ein Rezept braucht 3/4 Liter Milch.", "⏱️ Zeit: Eine Viertelstunde sind 15 Minuten."]
+      },
+      rounding: {
+        en: ["🛒 Budget: rounding €3.90 and €6.10 to €4 and €6 to guess the total fast.", "🏟️ News: a stadium with 48,732 fans is reported as about 49,000.", "📏 Distance: 297 km is roughly 300 km on a road trip."],
+        de: ["🛒 Budget: 3,90 € und 6,10 € auf 4 € und 6 € runden, um die Summe schnell zu schätzen.", "🏟️ Nachrichten: Ein Stadion mit 48 732 Fans wird mit etwa 49 000 angegeben.", "📏 Strecke: 297 km sind auf einer Reise ungefähr 300 km."]
+      },
+      decimals: {
+        en: ["🏷️ Prices: €3.45 means 3 euros and 45 cents.", "⚖️ Weights: 1.5 kg of apples is one and a half kilograms.", "🏊 Sport times: 12.4 seconds beats 12.9 seconds in a race."],
+        de: ["🏷️ Preise: 3,45 € sind 3 Euro und 45 Cent.", "⚖️ Gewicht: 1,5 kg Äpfel sind anderthalb Kilogramm.", "🏊 Sportzeiten: 12,4 Sekunden sind schneller als 12,9 Sekunden."]
+      },
+      negatives: {
+        en: ["🌡️ Weather: −5 °C on a winter morning is below freezing.", "🏦 Money: owing a friend €4 is a balance of −4.", "🛗 Lifts: floor −1 is the car park below the ground floor."],
+        de: ["🌡️ Wetter: −5 °C an einem Wintermorgen ist Frost.", "🏦 Geld: Wenn du einem Freund 4 € schuldest, ist dein Stand −4.", "🛗 Aufzug: Ebene −1 ist die Tiefgarage unter dem Erdgeschoss."]
+      },
+      ratios: {
+        en: ["🧃 Drinks: 1 part syrup to 3 parts water.", "🗺️ Maps: 1 cm on the map is 1 km in real life.", "🎨 Paint: 2 parts blue and 1 part yellow make the same green every time."],
+        de: ["🧃 Getränke: 1 Teil Sirup auf 3 Teile Wasser.", "🗺️ Karten: 1 cm auf der Karte sind 1 km in echt.", "🎨 Farbe: 2 Teile Blau und 1 Teil Gelb ergeben jedes Mal dasselbe Grün."]
+      },
+      factors_multiples: {
+        en: ["✉️ Packing: 12 stickers fit into 1, 2, 3, 4, 6 or 12 equal envelopes.", "🚌 Timetables: a bus every 6 minutes and a tram every 4 minutes meet again after 12 minutes.", "🧩 Teams: 24 pupils can form teams of 2, 3, 4, 6, 8 or 12."],
+        de: ["✉️ Packen: 12 Sticker passen gleichmäßig in 1, 2, 3, 4, 6 oder 12 Umschläge.", "🚌 Fahrplan: Ein Bus alle 6 Minuten und eine Bahn alle 4 Minuten treffen sich nach 12 Minuten wieder.", "🧩 Teams: 24 Schüler können Teams zu 2, 3, 4, 6, 8 oder 12 bilden."]
+      }
+    };
+
+    // =========================================================================
+    // 4. BADGES
+    // =========================================================================
+    const BADGES = [
+      { id: "first_exp", icon: "🔬", en: "First Experiment", de: "Erstes Experiment", descEn: "Move a slider in any arithmetic topic", descDe: "Bewege einen Regler in einem Mathe-Thema" },
+      { id: "bilingual_brain", icon: "🌍", en: "Bilingual Brain", de: "Zwei-Sprachen-Ass", descEn: "Switch between English and German", descDe: "Wechsle zwischen Englisch und Deutsch" },
+      { id: "streak_master", icon: "🔥", en: "Streak Master", de: "Serien-Profi", descEn: "Reach a 4-answer consistency streak", descDe: "Erreiche eine 4er-Antwortserie" },
+      { id: "subject_explorer", icon: "🧭", en: "Subject Explorer", de: "Fach-Entdecker", descEn: "Complete a Mastery Check node", descDe: "Schließe einen Wissens-Check ab" },
+      { id: "perfectionist", icon: "💎", en: "Perfectionist", de: "Fehlerfrei", descEn: "Finish a node test with 0 mistakes", descDe: "Beende einen Test ohne Fehler" },
+      { id: "vault_redeemer", icon: "🎁", en: "Reward Earner", de: "Belohnungs-Sammler", descEn: "Redeem a family reward voucher", descDe: "Löse einen Familien-Gutschein ein" },
+      { id: "boss_slayer", icon: "👹", en: "Boss Slayer", de: "Boss-Bezwinger", descEn: "Beat a topic Boss Round", descDe: "Besiege eine Boss-Runde" },
+      { id: "shopkeeper", icon: "🛒", en: "Shopkeeper", de: "Ladenbesitzer", descEn: "Serve all 5 customers in the Shop Till Game", descDe: "Bediene alle 5 Kunden im Kassen-Spiel" },
+      { id: "all_topics", icon: "🧮", en: "Arithmetic All-Rounder", de: "Rechen-Profi", descEn: "Visit all 10 arithmetic topics", descDe: "Besuche alle 10 Arithmetik-Themen" }
+    ];
+
+    // =========================================================================
+    // 5. PERSISTENT STATE (edu_explorer_profile_v1)
+    // =========================================================================
+    const STORAGE_KEY = "edu_explorer_profile_v1";
+
+    let profile = {
+      xp: 0, level: 1, streak: 0, badges: [], completedLessons: [],
+      perkCoins: 60, totalAttempts: 0, correctAttempts: 0,
+      visitedNodes: ["addition"],
+      bossesDefeated: [],
+      rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)),
+      vouchers: []
+    };
+
+    let state = {
+      lang: "en", difficulty: 1, activeNodeIdx: 0, arenaTab: "learn",
+      boss: null, shop: null,
+      s1: 18, s2: 14, qIndex: 0, qMistakes: 0, hintUsed: false, answeredCurrent: false, questions: []
+    };
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          profile = { ...profile, ...JSON.parse(raw) };
+          if (!Array.isArray(profile.rewards) || profile.rewards.length === 0) profile.rewards = JSON.parse(JSON.stringify(DEFAULT_REWARDS));
+          if (!Array.isArray(profile.vouchers)) profile.vouchers = [];
+          if (!Array.isArray(profile.visitedNodes)) profile.visitedNodes = ["addition"];
+          if (!Array.isArray(profile.badges)) profile.badges = [];
+          if (!Array.isArray(profile.bossesDefeated)) profile.bossesDefeated = [];
+          if (!Array.isArray(profile.completedLessons)) profile.completedLessons = [];
+        }
+      } catch (e) {}
+      recalcLevel();
+    }
+
+    function saveProfile() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch (e) {}
+      updateAllUI();
+    }
+
+    function recalcLevel() {
+      if (profile.xp >= 1200) profile.level = 4;
+      else if (profile.xp >= 600) profile.level = 3;
+      else if (profile.xp >= 250) profile.level = 2;
+      else profile.level = 1;
+    }
+
+    function getAccuracyRate() {
+      if (profile.totalAttempts === 0) return 1.0;
+      return profile.correctAttempts / profile.totalAttempts;
+    }
+
+    function getCoinMultiplier() {
+      const acc = getAccuracyRate();
+      const streakBonus = Math.min(0.6, profile.streak * 0.1);
+      const accBonus = acc >= 0.9 ? 0.3 : acc >= 0.75 ? 0.15 : 0;
+      const diffMult = state.difficulty === 1 ? 1.0 : state.difficulty === 2 ? 1.25 : 1.5;
+      return Number(((1.0 + streakBonus + accBonus) * diffMult).toFixed(2));
+    }
+
+    function unlockBadge(id) {
+      if (profile.badges.includes(id)) return;
+      profile.badges.push(id);
+      saveProfile();
+      const b = BADGES.find(x => x.id === id);
+      if (b) showBadgeToast(b);
+    }
+
+    // =========================================================================
+    // 6. LANGUAGE & DIFFICULTY
+    // =========================================================================
+    function setLanguage(lang) {
+      state.lang = lang;
+      const on = "px-2 py-1 rounded-lg text-xs font-black transition bg-cyan-500 text-slate-950";
+      const off = "px-2 py-1 rounded-lg text-xs font-black transition text-slate-400 hover:text-white";
+      document.getElementById("langBtnEn").className = lang === "en" ? on : off;
+      document.getElementById("langBtnDe").className = lang === "de" ? on : off;
+      document.documentElement.lang = lang;
+      unlockBadge("bilingual_brain");
+      updateAllUI();
+    }
+
+    function setDifficulty(tier) {
+      state.difficulty = tier;
+      [1, 2, 3].forEach(t => {
+        document.getElementById(`diffBtn${t}`).className = t === tier
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold transition bg-emerald-500 text-slate-950 shadow"
+          : "px-3 py-1 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white";
+      });
+      if (state.arenaTab === "test") startNodeTest(state.activeNodeIdx);
+      if (state.arenaTab === "shop") startShopGame();
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // 7. SKILL PATH & LEARN STAGE
+    // =========================================================================
+    function renderSkillPath() {
+      const container = document.getElementById("skillPathContainer");
+      container.innerHTML = ARITHMETIC_NODES.map((node, idx) => {
+        const isSelected = idx === state.activeNodeIdx;
+        const isDone = profile.completedLessons.includes(node.id);
+        const title = state.lang === "en" ? node.enTitle : node.deTitle;
+        const cls = isSelected ? 'bg-cyan-500/15 border-cyan-400 text-white node-active'
+          : isDone ? 'bg-emerald-500/10 border-emerald-500/40 text-slate-200 hover:bg-emerald-500/15'
+          : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600';
+        return `
+          <button onclick="selectNode(${idx})" class="w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-2 ${cls}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xl shrink-0">${node.icon}</span>
+              <div class="truncate">
+                <div class="text-xs font-extrabold truncate">${title}</div>
+                <div class="text-[10px] text-slate-400 truncate">${state.lang === "en" ? node.enSub : node.deSub}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold shrink-0">${isDone ? '✅' : isSelected ? '▶' : ''}</span>
+          </button>`;
+      }).join("");
+    }
+
+    function selectNode(idx) {
+      state.activeNodeIdx = idx;
+      const node = ARITHMETIC_NODES[idx];
+      state.s1 = node.sliders[0].val;
+      state.s2 = node.sliders[1].val;
+      if (!profile.visitedNodes.includes(node.id)) {
+        profile.visitedNodes.push(node.id);
+        saveProfile();
+        if (profile.visitedNodes.length >= ARITHMETIC_NODES.length) unlockBadge("all_topics");
+      }
+      switchArenaTab("learn");
+      updateAllUI();
+    }
+
+    function switchArenaTab(tab) {
+      state.arenaTab = tab;
+      document.getElementById("tabLearnBtn").className = tab === "learn"
+        ? "px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-cyan-500 text-slate-950"
+        : "px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white";
+      document.getElementById("tabTestBtn").className = tab === "test"
+        ? "px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-amber-400 text-slate-950"
+        : "px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white";
+      document.getElementById("tabShopBtn").className = tab === "shop"
+        ? "px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-emerald-400 text-slate-950"
+        : "px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white";
+
+      document.getElementById("arenaLearnView").classList.toggle("hidden", tab !== "learn");
+      document.getElementById("arenaTestView").classList.toggle("hidden", tab !== "test");
+      document.getElementById("arenaShopView").classList.toggle("hidden", tab !== "shop");
+
+      if (tab === "learn") {
+        state.boss = null;
+        buildSliders();
+        updateLearnTexts();
+        drawTopicCanvas();
+      } else if (tab === "test") {
+        startNodeTest(state.activeNodeIdx);
+      } else {
+        startShopGame();
+      }
+    }
+
+    // Sliders are built once per topic so dragging is never interrupted by a re-render
+    function buildSliders() {
+      const node = ARITHMETIC_NODES[state.activeNodeIdx];
+      document.getElementById("interactiveSlidersBox").innerHTML = node.sliders.map((s, i) => {
+        const val = i === 0 ? state.s1 : state.s2;
+        return `
+          <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span id="sll${i}" class="text-cyan-300"></span>
+              <span id="slv${i}" class="font-mono-num text-white text-sm bg-slate-800 px-2 py-0.5 rounded">${val}</span>
+            </div>
+            <input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}"
+              oninput="onSliderChange(${i}, this.value)" class="w-full accent-cyan-400" />
+          </div>`;
+      }).join("");
+    }
+
+    function updateLearnTexts() {
+      const node = ARITHMETIC_NODES[state.activeNodeIdx];
+      const en = state.lang === "en";
+      document.getElementById("pathUnitBadge").textContent = `${I18N[state.lang].topicWord} ${state.activeNodeIdx + 1}/${ARITHMETIC_NODES.length}`;
+      document.getElementById("activeNodeIcon").textContent = node.icon;
+      document.getElementById("activeNodeTitle").textContent = en ? node.enTitle : node.deTitle;
+      document.getElementById("activeNodeSubtitle").textContent = en ? node.enSub : node.deSub;
+      document.getElementById("bilingualTermTag").textContent = en ? node.enTerm : node.deTerm;
+      document.getElementById("realWorldScenarioText").textContent = en ? node.enStory : node.deStory;
+      const apps = (NODE_APPS[node.id] || { en: [], de: [] })[state.lang];
+      document.getElementById("realWorldApps").innerHTML = apps.map(t => `<li>${t}</li>`).join("");
+
+      const bossBtn = document.getElementById("bossStartBtn");
+      const unlocked = isBossUnlocked();
+      const done = profile.bossesDefeated.includes(node.id);
+      bossBtn.textContent = !unlocked ? I18N[state.lang].bossLocked : done ? I18N[state.lang].bossDone : I18N[state.lang].bossReady;
+      bossBtn.disabled = !unlocked;
+      bossBtn.className = unlocked
+        ? "bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white font-black px-5 py-2.5 rounded-xl text-sm transition shadow-lg"
+        : "bg-slate-800 border border-slate-600 text-slate-500 font-black px-5 py-2.5 rounded-xl text-sm cursor-not-allowed";
+      node.sliders.forEach((s, i) => {
+        const el = document.getElementById(`sll${i}`);
+        if (el) el.textContent = en ? s.en : s.de;
+      });
+    }
+
+    function onSliderChange(idx, value) {
+      if (idx === 0) state.s1 = Number(value); else state.s2 = Number(value);
+      document.getElementById(`slv${idx}`).textContent = value;
+      drawTopicCanvas();
+      unlockBadge("first_exp");
+    }
+
+    // =========================================================================
+    // 8. PROCEDURAL CANVAS VISUALIZERS
+    // =========================================================================
+    function drawTopicCanvas() {
+      const canvas = document.getElementById("realWorldCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+
+      const node = ARITHMETIC_NODES[state.activeNodeIdx];
+      const bar = document.getElementById("canvasFormulaBar");
+      const en = state.lang === "en";
+      const a = state.s1, b = state.s2;
+
+      if (node.id === "addition") {
+        const total = a + b;
+        const cols = 20, cell = 26, gap = 4;
+        const sx = (W - (cols * (cell + gap) - gap)) / 2, sy = 28;
+        for (let i = 0; i < total; i++) {
+          const x = sx + (i % cols) * (cell + gap) + cell / 2;
+          const y = sy + Math.floor(i / cols) * (cell + gap) + cell / 2;
+          ctx.fillStyle = i < a ? "#38bdf8" : "#fbbf24";
+          ctx.beginPath(); ctx.arc(x, y, cell / 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.35)";
+          ctx.beginPath(); ctx.arc(x - 4, y - 4, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.font = "bold 14px 'Nunito', sans-serif";
+        ctx.fillStyle = "#38bdf8"; ctx.fillText(en ? `Group A: €${a}` : `Gruppe A: ${a} €`, W / 2 - 170, 250);
+        ctx.fillStyle = "#fbbf24"; ctx.fillText(en ? `Group B: €${b}` : `Gruppe B: ${b} €`, W / 2, 250);
+        ctx.fillStyle = "#34d399"; ctx.fillText(en ? `Total: €${total}` : `Summe: ${total} €`, W / 2 + 170, 250);
+        bar.textContent = `${a} + ${b} = ${total}`;
+
+      } else if (node.id === "subtraction") {
+        const left = a - b;
+        const cols = 20, cell = 26, gap = 4;
+        const sx = (W - (cols * (cell + gap) - gap)) / 2, sy = 28;
+        for (let i = 0; i < a; i++) {
+          const x = sx + (i % cols) * (cell + gap) + cell / 2;
+          const y = sy + Math.floor(i / cols) * (cell + gap) + cell / 2;
+          const spent = i >= left;
+          ctx.fillStyle = spent ? "#f43f5e" : "#38bdf8";
+          ctx.globalAlpha = spent ? 0.55 : 1;
+          ctx.beginPath(); ctx.arc(x, y, cell / 2, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          if (spent) {
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke();
+          }
+        }
+        ctx.font = "bold 14px 'Nunito', sans-serif";
+        ctx.fillStyle = "#38bdf8"; ctx.fillText(en ? `Left: €${left}` : `Übrig: ${left} €`, W / 2 - 150, 250);
+        ctx.fillStyle = "#fb7185"; ctx.fillText(en ? `Spent: €${b}` : `Ausgegeben: ${b} €`, W / 2 + 150, 250);
+        bar.textContent = `${a} − ${b} = ${left}`;
+
+      } else if (node.id === "multiplication") {
+        const rows = a, cols = b;
+        const gap = 4;
+        const cell = Math.max(10, Math.min(26, Math.floor((H - 70) / rows) - gap));
+        const gridW = cols * (cell + gap) - gap;
+        const sx = (W - gridW) / 2, sy = 30;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            ctx.fillStyle = r % 2 === 0 ? "#38bdf8" : "#22d3ee";
+            ctx.beginPath(); ctx.roundRect(sx + c * (cell + gap), sy + r * (cell + gap), cell, cell, 6); ctx.fill();
+          }
+        }
+        ctx.font = "bold 14px 'Nunito', sans-serif";
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(en ? `${rows} rows of ${cols} = ${rows * cols} items` : `${rows} Reihen mit je ${cols} = ${rows * cols} Stück`, W / 2, H - 14);
+        bar.textContent = `${rows} × ${cols} = ${rows * cols}`;
+
+      } else if (node.id === "division") {
+        const total = a, groups = b;
+        const q = Math.floor(total / groups), rem = total % groups;
+        const boxW = Math.min(120, Math.floor((W - 40) / groups) - 8);
+        const boxH = 150, boxY = 30;
+        const startX = (W - (groups * (boxW + 8) - 8)) / 2;
+        const sq = 10, sqGap = 3;
+        const innerCols = Math.max(1, Math.floor((boxW - 8) / (sq + sqGap)));
+        for (let g = 0; g < groups; g++) {
+          const bx = startX + g * (boxW + 8);
+          ctx.fillStyle = "rgba(30,41,59,0.8)"; ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(bx, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+          for (let i = 0; i < q; i++) {
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(bx + 6 + (i % innerCols) * (sq + sqGap), boxY + 8 + Math.floor(i / innerCols) * (sq + sqGap), sq, sq);
+          }
+          ctx.fillStyle = "#fbbf24"; ctx.font = "bold 12px 'JetBrains Mono', monospace";
+          ctx.fillText(String(q), bx + boxW / 2, boxY + boxH + 18);
+        }
+        ctx.font = "bold 14px 'Nunito', sans-serif";
+        ctx.fillStyle = rem > 0 ? "#fb7185" : "#64748b";
+        ctx.fillText(en ? `Left over: ${rem}` : `Rest: ${rem}`, W / 2, 245);
+        for (let i = 0; i < rem; i++) {
+          ctx.fillStyle = "#f43f5e";
+          ctx.fillRect(W / 2 - (rem * 16) / 2 + i * 16, 255, 12, 12);
+        }
+        bar.textContent = rem === 0 ? `${total} ÷ ${groups} = ${q}` : `${total} ÷ ${groups} = ${q} ${en ? "remainder" : "Rest"} ${rem}`;
+
+      } else if (node.id === "fractions") {
+        const cx = W / 2, cy = H / 2 + 4, r = 120;
+        const denom = Math.max(2, b);
+        const step = (Math.PI * 2) / denom;
+        for (let i = 0; i < denom; i++) {
+          const start = -Math.PI / 2 + i * step;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, start, start + step);
+          ctx.closePath();
+          ctx.fillStyle = i < a ? "#fb923c" : "#1e293b";
+          ctx.fill();
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        const pct = Math.round((a / denom) * 100);
+        bar.textContent = `${a} / ${denom}  ≈  ${(a / denom).toFixed(2)}  (${pct}%)`;
+
+      } else if (node.id === "rounding") {
+        const place = b >= 50 ? 100 : 10;
+        const lower = Math.floor(a / place) * place;
+        const upper = lower + place;
+        const mid = lower + place / 2;
+        const rounded = a >= mid ? upper : lower;
+        const padX = 80, lineY = 170, lineW = W - padX * 2;
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(padX, lineY); ctx.lineTo(W - padX, lineY); ctx.stroke();
+
+        [lower, mid, upper].forEach((val, idx) => {
+          const tx = padX + (idx / 2) * lineW;
+          ctx.fillStyle = idx === 1 ? "#fbbf24" : "#38bdf8";
+          ctx.beginPath(); ctx.arc(tx, lineY, idx === 1 ? 6 : 9, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "bold 14px 'JetBrains Mono', monospace";
+          ctx.fillText(String(val), tx, lineY + 32);
+        });
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "bold 12px 'Nunito', sans-serif";
+        ctx.fillText(en ? "halfway" : "Mitte", padX + lineW / 2, lineY + 52);
+
+        const ratio = Math.max(0, Math.min(1, (a - lower) / place));
+        const mx = padX + ratio * lineW;
+        ctx.fillStyle = "#10b981";
+        ctx.beginPath(); ctx.arc(mx, lineY - 24, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "bold 16px 'JetBrains Mono', monospace";
+        ctx.fillText(String(a), mx, lineY - 46);
+
+        // arrow toward the rounded neighbour
+        const tx = padX + (rounded === upper ? lineW : 0);
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(mx, lineY - 8); ctx.lineTo(tx, lineY - 8); ctx.stroke();
+        ctx.setLineDash([]);
+        bar.textContent = `${a}  →  ${en ? "rounded to nearest" : "gerundet auf"} ${place}: ${rounded}`;
+
+      } else if (node.id === "decimals") {
+        const ones = Math.max(0, Math.min(9, a));
+        const tenths = Math.max(0, Math.min(9, b));
+        const val = (ones + tenths / 10).toFixed(1);
+        ctx.textAlign = "left";
+        ctx.font = "bold 14px 'Nunito', sans-serif";
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillText(en ? `Ones (${ones})` : `Einer (${ones})`, 60, 40);
+        for (let i = 0; i < ones; i++) {
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.roundRect(60 + i * 34, 55, 26, 150, 6); ctx.fill();
+        }
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText(en ? `Tenths (0.${tenths})` : `Zehntel (0,${tenths})`, 440, 40);
+        for (let t = 0; t < tenths; t++) {
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath(); ctx.roundRect(440 + t * 28, 55, 22, 150, 5); ctx.fill();
+        }
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 12px 'Nunito', sans-serif";
+        ctx.fillText(en ? "1 tenth = 0.1 of one whole" : "1 Zehntel = 0,1 eines Ganzen", 440, 235);
+        bar.textContent = en ? `Decimal Value: ${val}` : `Dezimalzahl: ${val.replace(".", ",")}`;
+
+      } else if (node.id === "negatives") {
+        const startVal = Math.max(-15, Math.min(15, a));
+        const endVal = Math.max(-25, Math.min(25, startVal + b));
+        const padX = 50, lineY = 170, lineW = W - padX * 2;
+        const toX = v => padX + ((v + 25) / 50) * lineW;
+
+        ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+        ctx.fillRect(padX, lineY - 70, toX(0) - padX, 140);
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(padX, lineY); ctx.lineTo(W - padX, lineY); ctx.stroke();
+
+        ctx.font = "bold 12px 'JetBrains Mono', monospace";
+        for (let v = -25; v <= 25; v += 5) {
+          const x = toX(v);
+          ctx.strokeStyle = v === 0 ? "#f8fafc" : "#64748b";
+          ctx.lineWidth = v === 0 ? 3 : 2;
+          ctx.beginPath(); ctx.moveTo(x, lineY - 10); ctx.lineTo(x, lineY + 10); ctx.stroke();
+          ctx.fillStyle = v < 0 ? "#7dd3fc" : v === 0 ? "#f8fafc" : "#fcd34d";
+          ctx.fillText(String(v), x, lineY + 30);
+        }
+
+        const sx = toX(startVal), ex = toX(endVal);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath(); ctx.arc(sx, lineY, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = b >= 0 ? "#10b981" : "#f43f5e";
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(sx, lineY - 30); ctx.lineTo(ex, lineY - 30); ctx.stroke();
+        ctx.fillStyle = b >= 0 ? "#10b981" : "#f43f5e";
+        ctx.beginPath(); ctx.arc(ex, lineY, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "bold 16px 'JetBrains Mono', monospace";
+        ctx.fillText(String(endVal), ex, lineY - 48);
+
+        const shiftStr = b >= 0 ? `+ ${b}` : `− ${Math.abs(b)}`;
+        const fmt = n => (n < 0 ? `−${Math.abs(n)}` : String(n));
+        bar.textContent = `${fmt(startVal)} ${shiftStr} = ${fmt(endVal)}`;
+
+      } else if (node.id === "ratios") {
+        const pA = Math.max(1, a), pB = Math.max(1, b);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 13px 'Nunito', sans-serif";
+        ctx.fillText(en ? `Part A (${pA})` : `Teil A (${pA})`, 90, 70);
+        for (let i = 0; i < pA; i++) {
+          ctx.fillStyle = "#f43f5e";
+          ctx.beginPath(); ctx.roundRect(90 + i * 64, 82, 56, 38, 8); ctx.fill();
+        }
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(en ? `Part B (${pB})` : `Teil B (${pB})`, 90, 160);
+        for (let j = 0; j < pB; j++) {
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.roundRect(90 + j * 64, 172, 56, 38, 8); ctx.fill();
+        }
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(en ? "Each box = 1 part" : "Jedes Kästchen = 1 Teil", 90, 250);
+        bar.textContent = `${en ? "Ratio" : "Verhältnis"} ${pA} : ${pB}   |   ${en ? "Double" : "Verdoppelt"}: ${pA * 2} : ${pB * 2}`;
+
+      } else {
+        const num = Math.max(1, a);
+        const grp = Math.max(1, b);
+        const isFactor = num % grp === 0;
+        const rows = Math.ceil(num / grp);
+        const gap = 3;
+        const cell = Math.max(6, Math.min(24, Math.floor((H - 50) / rows) - gap));
+        const gridW = grp * (cell + gap) - gap;
+        const sx = (W - gridW) / 2;
+        const sy = 25;
+        for (let i = 0; i < num; i++) {
+          const r = Math.floor(i / grp);
+          const c = i % grp;
+          const full = (r + 1) * grp <= num;
+          ctx.fillStyle = full ? "#38bdf8" : "#f43f5e";
+          ctx.beginPath(); ctx.roundRect(sx + c * (cell + gap), sy + r * (cell + gap), cell, cell, Math.min(5, cell / 3)); ctx.fill();
+        }
+        bar.textContent = isFactor
+          ? (en ? `${grp} IS a factor of ${num} (${num} ÷ ${grp} = ${num / grp}, remainder 0)` : `${grp} IST ein Teiler von ${num} (${num} ÷ ${grp} = ${num / grp}, Rest 0)`)
+          : (en ? `${grp} is NOT a factor of ${num} (remainder ${num % grp})` : `${grp} ist KEIN Teiler von ${num} (Rest ${num % grp})`);
+      }
+    }
+
+    // =========================================================================
+    // 9. MASTERY TEST ENGINE
+    // =========================================================================
+    function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    // One multi-step problem per topic. Used at Level 3: Expert and in Boss Rounds.
+    function buildMultiStep(id) {
+      const mk = (en, de, ans, unit, hintEn, hintDe) => ({ en, de, accept: [String(ans)], unit, hintEn, hintDe, multi: true });
+      if (id === "addition") {
+        const s = randInt(120, 400), m = randInt(40, 150), j = randInt(40, 150), g = randInt(20, 90);
+        return mk(
+          `Lena has saved €${s}. In May she earns €${m} walking dogs and in June €${j} washing cars. Then her gran gives her €${g}. How much does Lena have now?`,
+          `Lena hat ${s} € gespart. Im Mai verdient sie ${m} € mit Hunde-Ausführen und im Juni ${j} € mit Autowaschen. Dann schenkt ihr die Oma ${g} €. Wie viel Geld hat Lena jetzt?`,
+          s + m + j + g, "€",
+          `Add all four amounts step by step: ${s} + ${m} = ${s + m}, then + ${j}, then + ${g}.`,
+          `Addiere alle vier Beträge Schritt für Schritt: ${s} + ${m} = ${s + m}, dann + ${j}, dann + ${g}.`);
+      }
+      if (id === "subtraction") {
+        const s = randInt(150, 300), b1 = randInt(25, 60), b2 = randInt(30, 70);
+        return mk(
+          `You start with €${s}. You buy trainers for €${b1} and then a backpack for €${b2}. How much money is left?`,
+          `Du startest mit ${s} €. Du kaufst Turnschuhe für ${b1} € und dann einen Rucksack für ${b2} €. Wie viel Geld bleibt übrig?`,
+          s - b1 - b2, "€",
+          `Take away the first purchase, then the second: ${s} − ${b1} = ${s - b1}, then − ${b2}.`,
+          `Ziehe erst den ersten Kauf ab, dann den zweiten: ${s} − ${b1} = ${s - b1}, dann − ${b2}.`);
+      }
+      if (id === "multiplication") {
+        const r = randInt(4, 8), c = randInt(6, 10), k = randInt(3, 6), e = randInt(8, 20);
+        return mk(
+          `A box of chocolates has ${r} rows with ${c} chocolates in each row. Your class buys ${k} boxes and eats ${e} chocolates. How many chocolates are left?`,
+          `In einer Pralinenschachtel liegen ${r} Reihen mit je ${c} Pralinen. Deine Klasse kauft ${k} Schachteln und isst ${e} Pralinen. Wie viele Pralinen bleiben übrig?`,
+          r * c * k - e, "chocolates",
+          `First one box: ${r} × ${c} = ${r * c}. Then ${k} boxes: ${r * c} × ${k}. Finally subtract ${e}.`,
+          `Erst eine Schachtel: ${r} × ${c} = ${r * c}. Dann ${k} Schachteln: ${r * c} × ${k}. Zum Schluss ${e} abziehen.`);
+      }
+      if (id === "division") {
+        const n = randInt(4, 8), each = randInt(8, 15), give = randInt(2, 5);
+        return mk(
+          `${n * each} stickers are shared equally between ${n} friends. Each friend then gives ${give} stickers to a younger sibling. How many stickers does each friend keep?`,
+          `${n * each} Sticker werden gleichmäßig auf ${n} Freunde verteilt. Jeder Freund schenkt danach ${give} Sticker einem jüngeren Geschwisterkind. Wie viele Sticker behält jeder Freund?`,
+          each - give, "stickers",
+          `Share first: ${n * each} ÷ ${n} = ${each}. Then subtract the ${give} given away.`,
+          `Erst teilen: ${n * each} ÷ ${n} = ${each}. Dann die ${give} verschenkten abziehen.`);
+      }
+      if (id === "fractions") {
+        const d = 12, n1 = randInt(2, 4), n2 = randInt(2, 4);
+        const left = d - n1 - n2;
+        return mk(
+          `A pizza is cut into ${d} equal slices. You eat ${n1}/${d} and your friend eats ${n2}/${d}. What fraction of the pizza is left? (Write it like ${left}/${d})`,
+          `Eine Pizza ist in ${d} gleich große Stücke geschnitten. Du isst ${n1}/${d} und dein Freund isst ${n2}/${d}. Welcher Bruchteil der Pizza bleibt übrig? (Schreibe z. B. ${left}/${d})`,
+          `${left}/${d}`, "fraction",
+          `Eaten: ${n1} + ${n2} = ${n1 + n2} slices. Left: ${d} − ${n1 + n2} = ${left} slices out of ${d}.`,
+          `Gegessen: ${n1} + ${n2} = ${n1 + n2} Stücke. Übrig: ${d} − ${n1 + n2} = ${left} Stücke von ${d}.`);
+      }
+      if (id === "rounding") {
+        const p = [randInt(11, 99), randInt(11, 99), randInt(11, 99)];
+        const est = p.reduce((s, v) => s + Math.round(v / 10) * 10, 0);
+        return mk(
+          `Estimate the bill: round each price to the nearest €10 and then add them. Prices: €${p[0]}, €${p[1]} and €${p[2]}.`,
+          `Überschlage die Rechnung: Runde jeden Preis auf den nächsten Zehner und addiere dann. Preise: ${p[0]} €, ${p[1]} € und ${p[2]} €.`,
+          est, "€",
+          `Round: ${p.map(v => `${v} → ${Math.round(v / 10) * 10}`).join(", ")}. Then add the three rounded prices.`,
+          `Runden: ${p.map(v => `${v} → ${Math.round(v / 10) * 10}`).join(", ")}. Dann die drei gerundeten Preise addieren.`);
+      }
+      if (id === "decimals") {
+        const k = randInt(2, 3), qty = randInt(2, 4);
+        const price = k + 0.5;
+        const change = 20 - price * qty;
+        return mk(
+          `Smoothies cost €${price} each. You buy ${qty} and pay with a €20 note. How much change do you get? (Decimals are fine, like 8.5)`,
+          `Smoothies kosten ${String(price).replace(".", ",")} € pro Stück. Du kaufst ${qty} und zahlst mit einem 20-€-Schein. Wie viel Wechselgeld bekommst du? (Kommazahlen sind okay, z. B. 8,5)`,
+          Number(change.toFixed(2)), "€",
+          `Total: ${qty} × ${price} = ${price * qty}. Change: 20 − ${price * qty}.`,
+          `Gesamt: ${qty} × ${String(price).replace(".", ",")} = ${String(price * qty).replace(".", ",")}. Wechselgeld: 20 − ${String(price * qty).replace(".", ",")}.`);
+      }
+      if (id === "negatives") {
+        const t0 = -randInt(3, 9), up = randInt(8, 14), down = randInt(4, 12);
+        const end = t0 + up - down;
+        return mk(
+          `At night it is ${t0} °C. By noon it rises by ${up} °C. By evening it falls by ${down} °C. What is the evening temperature?`,
+          `Nachts hat es ${t0} °C. Bis Mittag steigt die Temperatur um ${up} °C. Bis zum Abend sinkt sie um ${down} °C. Wie warm ist es abends?`,
+          end, "°C",
+          `Noon: ${t0} + ${up} = ${t0 + up}. Evening: ${t0 + up} − ${down} = ${end}.`,
+          `Mittag: ${t0} + ${up} = ${t0 + up}. Abend: ${t0 + up} − ${down} = ${end}.`);
+      }
+      if (id === "ratios") {
+        const blue = randInt(2, 4), white = randInt(3, 5), mult = randInt(3, 6);
+        return mk(
+          `Paint is mixed ${blue} tins of blue to ${white} tins of white. You use ${blue * mult} tins of blue. How many tins of paint do you use in total (blue + white)?`,
+          `Farbe wird im Verhältnis ${blue} Dosen Blau zu ${white} Dosen Weiß gemischt. Du nimmst ${blue * mult} Dosen Blau. Wie viele Dosen sind es insgesamt (Blau + Weiß)?`,
+          (blue + white) * mult, "tins",
+          `Scale factor: ${blue * mult} ÷ ${blue} = ${mult}. White = ${white} × ${mult} = ${white * mult}. Total = ${blue * mult} + ${white * mult}.`,
+          `Vergrößerungsfaktor: ${blue * mult} ÷ ${blue} = ${mult}. Weiß = ${white} × ${mult} = ${white * mult}. Gesamt = ${blue * mult} + ${white * mult}.`);
+      }
+      const pairs = [[12, 18, 6], [24, 36, 12], [20, 30, 10], [18, 27, 9], [16, 24, 8]];
+      const [c1, c2, best] = pairs[randInt(0, pairs.length - 1)];
+      return mk(
+        `Two classes have ${c1} and ${c2} pupils. Both are split into teams of the same size with nobody left over. What is the largest possible team size?`,
+        `Zwei Klassen haben ${c1} und ${c2} Schüler. Beide werden in gleich große Teams geteilt, ohne dass jemand übrig bleibt. Wie groß kann ein Team höchstens sein?`,
+        best, "pupils",
+        `Find numbers that divide both ${c1} and ${c2} without a remainder, then pick the largest.`,
+        `Suche Zahlen, die ${c1} und ${c2} ohne Rest teilen, und nimm die größte.`);
+    }
+
+    function buildQuestionsForNode(nodeIdx, tierOverride) {
+      const tier = tierOverride || state.difficulty;
+      const qs = [];
+
+      const id = ARITHMETIC_NODES[nodeIdx].id;
+      const T = (x, y, z) => (tier === 1 ? x : tier === 2 ? y : z);
+
+      if (id === "addition") {
+        const x = randInt(T(12, 45, 250), T(45, 250, 950));
+        const y = randInt(T(10, 40, 200), T(40, 200, 800));
+        qs.push({
+          en: `You have €${x} saved and get €${y} for helping in the garden. How much money do you have now?`,
+          de: `Du hast ${x} € gespart und bekommst ${y} € fürs Helfen im Garten. Wie viel Geld hast du jetzt?`,
+          accept: [String(x + y)], unit: "€",
+          hintEn: `Add the two amounts: ${x} + ${y}. Start with the ones, then the tens.`,
+          hintDe: `Addiere beide Beträge: ${x} + ${y}. Fang bei den Einern an, dann die Zehner.`
+        });
+        const c1 = randInt(T(8, 30, 120), T(30, 120, 400)), c2 = randInt(T(8, 30, 120), T(30, 120, 400)), c3 = randInt(T(8, 30, 120), T(30, 120, 400));
+        qs.push({
+          en: `You collect football cards: ${c1} on Monday, ${c2} on Tuesday and ${c3} on Wednesday. How many cards do you have in total?`,
+          de: `Du sammelst Fußballkarten: ${c1} am Montag, ${c2} am Dienstag und ${c3} am Mittwoch. Wie viele Karten hast du insgesamt?`,
+          accept: [String(c1 + c2 + c3)], unit: "cards",
+          hintEn: `Add the first two days, then add the third: (${c1} + ${c2}) + ${c3}.`,
+          hintDe: `Addiere zuerst zwei Tage, dann den dritten: (${c1} + ${c2}) + ${c3}.`
+        });
+        const have = randInt(T(12, 40, 150), T(40, 150, 500));
+        const need = have + randInt(T(8, 25, 90), T(25, 90, 300));
+        qs.push({
+          en: `A bike helmet costs €${need}. You already have €${have}. How many more euros do you need? (Think: ${have} + ? = ${need})`,
+          de: `Ein Fahrradhelm kostet ${need} €. Du hast schon ${have} €. Wie viele Euro fehlen dir noch? (Denk so: ${have} + ? = ${need})`,
+          accept: [String(need - have)], unit: "€",
+          hintEn: `Count up from ${have} to ${need}, or work out ${need} − ${have}.`,
+          hintDe: `Zähle von ${have} bis ${need} hoch oder rechne ${need} − ${have}.`
+        });
+
+      } else if (id === "subtraction") {
+        const pay = T(20, 50, 100);
+        const price = randInt(T(6, 12, 25), T(18, 44, 89));
+        qs.push({
+          en: `You pay with a €${pay} note for a snack that costs €${price}. How much change do you get back?`,
+          de: `Du bezahlst mit einem ${pay}-€-Schein einen Snack für ${price} €. Wie viel Wechselgeld bekommst du zurück?`,
+          accept: [String(pay - price)], unit: "€",
+          hintEn: `Change = what you pay minus the price: ${pay} − ${price}.`,
+          hintDe: `Wechselgeld = bezahlter Betrag minus Preis: ${pay} − ${price}.`
+        });
+        const bus = randInt(T(25, 48, 120), T(40, 90, 250));
+        const off = randInt(T(5, 15, 30), T(20, 40, 100));
+        qs.push({
+          en: `A bus has ${bus} passengers. At the next stop ${off} get off. How many passengers are still on the bus?`,
+          de: `In einem Bus sitzen ${bus} Fahrgäste. An der nächsten Haltestelle steigen ${off} aus. Wie viele Fahrgäste sind noch im Bus?`,
+          accept: [String(bus - off)], unit: "people",
+          hintEn: `People leaving means taking away: ${bus} − ${off}.`,
+          hintDe: `Aussteigen heißt wegnehmen: ${bus} − ${off}.`
+        });
+        const pages = T(120, 250, 480);
+        const read = randInt(T(35, 80, 150), T(95, 190, 400));
+        qs.push({
+          en: `Your book has ${pages} pages and you have read ${read}. How many pages are left?`,
+          de: `Dein Buch hat ${pages} Seiten und du hast ${read} gelesen. Wie viele Seiten sind noch übrig?`,
+          accept: [String(pages - read)], unit: "pages",
+          hintEn: `Take the pages you read away from the total: ${pages} − ${read}.`,
+          hintDe: `Ziehe die gelesenen Seiten von der Gesamtzahl ab: ${pages} − ${read}.`
+        });
+
+      } else if (id === "multiplication") {
+        const m1 = randInt(T(3, 4, 6), T(9, 12, 15)), m2 = T(6, 12, 24);
+        qs.push({
+          en: `A shop sells eggs in cartons of ${m2}. You buy ${m1} cartons. How many eggs is that?`,
+          de: `Ein Laden verkauft Eier in Kartons zu je ${m2} Stück. Du kaufst ${m1} Kartons. Wie viele Eier sind das?`,
+          accept: [String(m1 * m2)], unit: "eggs",
+          hintEn: `${m1} equal groups of ${m2}: ${m1} × ${m2}.`,
+          hintDe: `${m1} gleich große Gruppen mit je ${m2}: ${m1} × ${m2}.`
+        });
+        const tix = randInt(T(3, 4, 6), T(8, 12, 15)), cost = randInt(T(4, 6, 12), T(9, 15, 25));
+        qs.push({
+          en: `A cinema ticket costs €${cost}. How much do ${tix} tickets cost for your family?`,
+          de: `Eine Kinokarte kostet ${cost} €. Wie viel kosten ${tix} Karten für deine Familie?`,
+          accept: [String(tix * cost)], unit: "€",
+          hintEn: `Price per ticket times the number of tickets: ${tix} × ${cost}.`,
+          hintDe: `Preis pro Karte mal Anzahl der Karten: ${tix} × ${cost}.`
+        });
+        const rows = randInt(T(5, 8, 12), T(9, 16, 25)), seats = T(6, 12, 20);
+        qs.push({
+          en: `A school hall has ${rows} rows with ${seats} seats in each row. How many people can sit down?`,
+          de: `In der Schulaula gibt es ${rows} Reihen mit je ${seats} Sitzen. Wie viele Personen finden einen Platz?`,
+          accept: [String(rows * seats)], unit: "seats",
+          hintEn: `Rows times seats per row: ${rows} × ${seats}.`,
+          hintDe: `Reihen mal Sitze pro Reihe: ${rows} × ${seats}.`
+        });
+
+      } else if (id === "division") {
+        const kids = randInt(T(2, 3, 4), T(5, 8, 12)), each = randInt(T(3, 5, 8), T(8, 12, 15));
+        qs.push({
+          en: `You share ${kids * each} stickers equally between ${kids} friends. How many stickers does each friend get?`,
+          de: `Du verteilst ${kids * each} Sticker gleichmäßig auf ${kids} Freunde. Wie viele Sticker bekommt jeder?`,
+          accept: [String(each)], unit: "stickers",
+          hintEn: `Equal sharing is division: ${kids * each} ÷ ${kids}.`,
+          hintDe: `Gleichmäßig verteilen heißt dividieren: ${kids * each} ÷ ${kids}.`
+        });
+        const per = T(4, 6, 8), full = randInt(T(3, 5, 7), T(8, 11, 14)), left = randInt(1, per - 1);
+        const cookies = per * full + left;
+        qs.push({
+          en: `You bake ${cookies} cookies and pack ${per} cookies in each bag. How many FULL bags can you fill?`,
+          de: `Du backst ${cookies} Kekse und packst in jede Tüte ${per} Kekse. Wie viele VOLLE Tüten kannst du füllen?`,
+          accept: [String(full)], unit: "bags",
+          hintEn: `${cookies} ÷ ${per} = ${full} with a remainder. Only the whole number counts for full bags.`,
+          hintDe: `${cookies} ÷ ${per} = ${full} mit Rest. Für volle Tüten zählt nur die ganze Zahl.`
+        });
+        qs.push({
+          en: `Same cookies: ${cookies} cookies, ${per} per bag. How many cookies are left over (the remainder)?`,
+          de: `Gleiche Kekse: ${cookies} Kekse, ${per} pro Tüte. Wie viele Kekse bleiben übrig (der Rest)?`,
+          accept: [String(left)], unit: "cookies",
+          hintEn: `${full} bags use ${full * per} cookies. Now work out ${cookies} − ${full * per}.`,
+          hintDe: `${full} Tüten brauchen ${full * per} Kekse. Rechne nun ${cookies} − ${full * per}.`
+        });
+
+      } else if (id === "fractions") {
+        const d = tier === 1 ? 4 : tier === 2 ? 6 : 8;
+        const n1 = randInt(1, d - 1);
+        const n2 = randInt(1, d - n1);
+        qs.push({
+          en: `A chocolate bar has ${d} equal pieces. You eat ${n1}/${d} and your friend eats ${n2}/${d}. What fraction of the bar did you eat together? (Write it like ${n1 + n2}/${d})`,
+          de: `Eine Tafel Schokolade hat ${d} gleich große Stücke. Du isst ${n1}/${d} und dein Freund isst ${n2}/${d}. Welchen Bruch habt ihr zusammen gegessen? (Schreibe z. B. ${n1 + n2}/${d})`,
+          accept: [`${n1 + n2}/${d}`], unit: "fraction",
+          hintEn: `Keep the same denominator (${d}) and add the numerators: ${n1} + ${n2} = ${n1 + n2}.`,
+          hintDe: `Der Nenner (${d}) bleibt gleich; addiere die Zähler: ${n1} + ${n2} = ${n1 + n2}.`
+        });
+        qs.push({
+          en: `How many eighths (1/8) make one whole pizza? (Enter a number)`,
+          de: `Wie viele Achtel (1/8) ergeben eine ganze Pizza? (Gib eine Zahl ein)`,
+          accept: ["8"], unit: "slices",
+          hintEn: `1 whole = 8/8, so you need 8 slices of 1/8.`,
+          hintDe: `1 Ganzes = 8/8, du brauchst also 8 Achtelstücke.`
+        });
+        const stick = tier === 1 ? 12 : tier === 2 ? 20 : 36;
+        qs.push({
+          en: `What is 1/2 of ${stick} stickers?`,
+          de: `Wie viel ist die Hälfte (1/2) von ${stick} Stickern?`,
+          accept: [String(stick / 2)], unit: "stickers",
+          hintEn: `Half of a number means dividing by 2.`,
+          hintDe: `Die Hälfte einer Zahl bekommst du, wenn du durch 2 teilst.`
+        });
+
+      } else if (id === "rounding") {
+        const n1 = tier === 1 ? randInt(12, 89) : tier === 2 ? randInt(115, 495) : randInt(505, 994);
+        qs.push({
+          en: `Round ${n1} to the nearest 10:`, de: `Runde ${n1} auf den nächsten Zehner:`,
+          accept: [String(Math.round(n1 / 10) * 10)], unit: "≈ 10",
+          hintEn: `Look at the ones digit of ${n1}: 0–4 rounds down, 5–9 rounds up.`,
+          hintDe: `Schau auf die Einerstelle von ${n1}: 0–4 abrunden, 5–9 aufrunden.`
+        });
+        const n2 = tier === 1 ? randInt(110, 490) : randInt(120, 890);
+        qs.push({
+          en: `Round ${n2} to the nearest 100:`, de: `Runde ${n2} auf den nächsten Hunderter:`,
+          accept: [String(Math.round(n2 / 100) * 100)], unit: "≈ 100",
+          hintEn: `Check the tens digit of ${n2}: if it is 5 or more, round up to the next hundred.`,
+          hintDe: `Prüfe die Zehnerstelle von ${n2}: Ab 5 rundest du auf den nächsten Hunderter auf.`
+        });
+        const p1 = tier === 1 ? 19 : 38;
+        const p2 = tier === 1 ? 21 : 42;
+        const r1 = Math.round(p1 / 10) * 10, r2 = Math.round(p2 / 10) * 10;
+        qs.push({
+          en: `Estimate the total cost by rounding each price to the nearest 10 first: €${p1} + €${p2}`,
+          de: `Überschlage die Summe, indem du beide Preise zuerst auf Zehner rundest: ${p1} € + ${p2} €`,
+          accept: [String(r1 + r2)], unit: "€",
+          hintEn: `Round ${p1} → ${r1} and ${p2} → ${r2}, then add.`,
+          hintDe: `Runde ${p1} → ${r1} und ${p2} → ${r2} und addiere dann.`
+        });
+
+      } else if (id === "decimals") {
+        const a = tier === 1 ? 1.5 : tier === 2 ? 2.4 : 4.75;
+        const b = tier === 1 ? 2.5 : tier === 2 ? 1.8 : 3.5;
+        const sum = Number((a + b).toFixed(2));
+        const fd = n => String(n).replace(".", ",");
+        qs.push({
+          en: `You buy apples for €${a} and bananas for €${b}. What is the total cost?`,
+          de: `Du kaufst Äpfel für ${fd(a)} € und Bananen für ${fd(b)} €. Wie viel bezahlst du insgesamt?`,
+          accept: [String(sum)], unit: "€",
+          hintEn: `Line up the decimal points and add: ${a} + ${b} = ${sum}.`,
+          hintDe: `Achte auf das Komma und addiere: ${fd(a)} + ${fd(b)} = ${fd(sum)}.`
+        });
+        qs.push({
+          en: `A bottle holds 2.0 liters of juice. You pour out 0.6 liters. How many liters remain?`,
+          de: `In einer Flasche sind 2,0 Liter Saft. Du gießt 0,6 Liter aus. Wie viele Liter bleiben übrig?`,
+          accept: ["1.4"], unit: "L",
+          hintEn: `2.0 − 0.6 = 1.4.`, hintDe: `2,0 − 0,6 = 1,4.`
+        });
+        qs.push({
+          en: `Which decimal is greater: 0.5 or 0.35? (Type the greater number)`,
+          de: `Welche Dezimalzahl ist größer: 0,5 oder 0,35? (Gib die größere Zahl ein)`,
+          accept: ["0.5"], unit: "",
+          hintEn: `0.5 equals 0.50 (50 hundredths), which is greater than 35 hundredths (0.35).`,
+          hintDe: `0,5 sind 0,50 (50 Hundertstel) – das ist mehr als 35 Hundertstel (0,35).`
+        });
+
+      } else if (id === "negatives") {
+        const temp = tier === 1 ? -3 : tier === 2 ? -6 : -9;
+        const rise = tier === 1 ? 5 : tier === 2 ? 8 : 12;
+        qs.push({
+          en: `At 7:00 AM the temperature is ${temp} °C. By noon it rises by ${rise} °C. What is the temperature at noon?`,
+          de: `Um 7 Uhr sind es ${temp} °C. Bis Mittag steigt die Temperatur um ${rise} °C. Wie warm ist es mittags?`,
+          accept: [String(temp + rise)], unit: "°C",
+          hintEn: `Start at ${temp} on the number line and move ${rise} steps to the right.`,
+          hintDe: `Starte bei ${temp} auf dem Zahlenstrahl und gehe ${rise} Schritte nach rechts.`
+        });
+        const bal = tier === 1 ? -4 : tier === 2 ? -8 : -12;
+        const spend = tier === 1 ? 3 : tier === 2 ? 5 : 7;
+        qs.push({
+          en: `Your balance is ${bal} € (below zero). You borrow ${spend} € more. What is your new balance?`,
+          de: `Dein Kontostand ist ${bal} €. Du leihst dir noch ${spend} € dazu. Wie lautet der neue Stand?`,
+          accept: [String(bal - spend)], unit: "€",
+          hintEn: `Going further below zero from ${bal} by ${spend} gives ${bal - spend}.`,
+          hintDe: `Von ${bal} aus noch ${spend} weiter ins Minus ergibt ${bal - spend}.`
+        });
+        qs.push({
+          en: `Which is warmer: −2 °C or −7 °C? (Enter the number)`,
+          de: `Was ist wärmer: −2 °C oder −7 °C? (Gib die Zahl ein)`,
+          accept: ["-2"], unit: "°C",
+          hintEn: `−2 °C is closer to 0 °C (warmer) than −7 °C.`,
+          hintDe: `−2 °C liegt näher an 0 °C (wärmer) als −7 °C.`
+        });
+
+      } else if (id === "ratios") {
+        const rA = 1, rB = tier === 1 ? 3 : 4;
+        const mult = tier === 1 ? 2 : tier === 2 ? 3 : 4;
+        qs.push({
+          en: `Cordial and water are mixed in a ${rA}:${rB} ratio. If you use ${rA * mult} cups of cordial, how many cups of water do you need?`,
+          de: `Sirup und Wasser werden im Verhältnis ${rA}:${rB} gemischt. Wenn du ${rA * mult} Becher Sirup nimmst, wie viele Becher Wasser brauchst du?`,
+          accept: [String(rB * mult)], unit: "cups",
+          hintEn: `You multiplied the cordial part by ${mult}, so multiply water (${rB}) by ${mult} too.`,
+          hintDe: `Der Sirup-Anteil wurde mit ${mult} malgenommen – nimm auch den Wasser-Anteil (${rB}) mal ${mult}.`
+        });
+        qs.push({
+          en: `In a 2:3 red-to-blue bead mix, how many blue beads match 6 red beads?`,
+          de: `Bei einem Verhältnis von 2:3 (rot : blau) – wie viele blaue Perlen gehören zu 6 roten Perlen?`,
+          accept: ["9"], unit: "blue",
+          hintEn: `6 red is 3 times 2 red, so 3 times 3 blue = 9.`,
+          hintDe: `6 rote sind das 3-Fache von 2 roten; also 3 × 3 blaue = 9.`
+        });
+        qs.push({
+          en: `If 2 notebooks cost €6, how much do 5 notebooks cost at the same rate?`,
+          de: `Wenn 2 Hefte 6 € kosten, wie viel kosten dann 5 Hefte zum gleichen Preis?`,
+          accept: ["15"], unit: "€",
+          hintEn: `1 notebook costs €6 ÷ 2 = €3. Then 5 × €3 = €15.`,
+          hintDe: `1 Heft kostet 6 € ÷ 2 = 3 €. Dann sind 5 × 3 € = 15 €.`
+        });
+
+      } else {
+        const target = tier === 1 ? 12 : tier === 2 ? 18 : 24;
+        qs.push({
+          en: `What is the largest factor of ${target} that is smaller than ${target}?`,
+          de: `Was ist der größte Teiler von ${target}, der kleiner als ${target} ist?`,
+          accept: [String(target / 2)], unit: "factor",
+          hintEn: `Divide ${target} by 2 to get its largest proper factor.`,
+          hintDe: `Teile ${target} durch 2 – das ist der größte echte Teiler.`
+        });
+        const base = tier === 1 ? 6 : tier === 2 ? 7 : 8;
+        qs.push({
+          en: `What is the 4th multiple of ${base} (4 × ${base})?`,
+          de: `Was ist das 4. Vielfache von ${base} (4 × ${base})?`,
+          accept: [String(base * 4)], unit: "multiple",
+          hintEn: `Count in steps of ${base}: ${base}, ${base * 2}, ${base * 3}, ...`,
+          hintDe: `Gehe in ${base}er-Schritten vor: ${base}, ${base * 2}, ${base * 3}, …`
+        });
+        qs.push({
+          en: `You have 16 game tokens. Can you put them into equal groups of 3 with zero leftovers? Type 1 for Yes or 0 for No.`,
+          de: `Du hast 16 Spielsteine. Lassen sie sich restlos in gleich große 3er-Gruppen aufteilen? Gib 1 für Ja oder 0 für Nein ein.`,
+          accept: ["0"], unit: "1=Yes / 0=No",
+          hintEn: `16 ÷ 3 = 5 with remainder 1, so 3 is not a factor of 16.`,
+          hintDe: `16 ÷ 3 = 5 Rest 1 – 3 ist kein Teiler von 16.`
+        });
+      }
+      if (tier === 3) qs.push(buildMultiStep(id));
+      return qs;
+    }
+
+    function startNodeTest(nodeIdx) {
+      state.boss = null;
+      state.questions = buildQuestionsForNode(nodeIdx);
+      state.qIndex = 0;
+      state.qMistakes = 0;
+      renderTestQuestion();
+    }
+
+    // ---- Boss Round: 4 Expert-level questions, 3 hearts, unlocked after the topic Mastery Check ----
+    function isBossUnlocked() {
+      return profile.completedLessons.includes(ARITHMETIC_NODES[state.activeNodeIdx].id);
+    }
+
+    function startBossRound() {
+      if (!isBossUnlocked()) return;
+      switchArenaTab("test");
+      state.boss = { hearts: 3, over: false };
+      state.questions = buildQuestionsForNode(state.activeNodeIdx, 3);
+      state.qIndex = 0;
+      state.qMistakes = 0;
+      renderTestQuestion();
+    }
+
+    function renderBossHearts() {
+      const bar = document.getElementById("bossBar");
+      bar.classList.toggle("hidden", !state.boss);
+      if (!state.boss) return;
+      document.getElementById("bossBarTitle").textContent = I18N[state.lang].bossTitleText;
+      document.getElementById("bossHearts").textContent = "❤️".repeat(state.boss.hearts) + "🖤".repeat(3 - state.boss.hearts);
+    }
+
+    function endBossRound(won) {
+      const id = ARITHMETIC_NODES[state.activeNodeIdx].id;
+      if (won) {
+        const mult = state.difficulty === 1 ? 1 : state.difficulty === 2 ? 1.5 : 2;
+        const xp = Math.round(60 * mult);
+        const coins = profile.bossesDefeated.includes(id) ? 30 : 80;
+        profile.xp += xp;
+        profile.perkCoins += coins;
+        if (!profile.bossesDefeated.includes(id)) profile.bossesDefeated.push(id);
+        recalcLevel();
+        saveProfile();
+        showFloatingGain("xpFloatAnchor", `+${xp} XP`, "text-cyan-300");
+        showFloatingGain("coinFloatAnchor", `+${coins} 🪙`, "text-amber-300");
+        unlockBadge("boss_slayer");
+      }
+      state.boss = null;
+      switchArenaTab("learn");
+      updateAllUI();
+    }
+
+    function renderTestQuestion() {
+      state.hintUsed = false;
+      state.answeredCurrent = false;
+      document.getElementById("testAnswerInput").value = "";
+      document.getElementById("testHintBox").classList.add("hidden");
+      document.getElementById("testFeedbackBanner").classList.add("hidden");
+      document.getElementById("nextQuestionBtn").classList.add("hidden");
+      document.getElementById("questionDots").innerHTML = state.questions.map((_, i) => {
+        const cls = i < state.qIndex ? "bg-emerald-400" : i === state.qIndex ? "bg-cyan-400 scale-125" : "bg-slate-700";
+        return `<span class="w-2.5 h-2.5 rounded-full transition ${cls}"></span>`;
+      }).join("");
+      refreshTestText();
+      renderBossHearts();
+      document.getElementById("potentialCoinsTag").textContent = state.boss ? "👹" : `+${Math.round(20 * getCoinMultiplier())} 🪙`;
+    }
+
+    // Updates text only (language switch mid-question keeps the typed answer)
+    function refreshTestText() {
+      const q = state.questions[state.qIndex];
+      if (!q) return;
+      document.getElementById("questionText").textContent = state.lang === "en" ? q.en : q.de;
+      document.getElementById("testUnitLabel").textContent = q.unit;
+      const dictT = I18N[state.lang];
+      document.getElementById("questionContextTag").textContent = state.boss ? dictT.bossTag : q.multi ? dictT.multiStepTag : dictT.questionContextTag;
+      renderBossHearts();
+      const box = document.getElementById("testHintBox");
+      if (!box.classList.contains("hidden")) box.textContent = state.lang === "en" ? q.hintEn : q.hintDe;
+    }
+
+    function revealTestHint() {
+      const q = state.questions[state.qIndex];
+      if (!q) return;
+      state.hintUsed = true;
+      const box = document.getElementById("testHintBox");
+      box.textContent = state.lang === "en" ? q.hintEn : q.hintDe;
+      box.classList.remove("hidden");
+      document.getElementById("potentialCoinsTag").textContent = `+${Math.round(20 * getCoinMultiplier() * 0.8)} 🪙`;
+    }
+
+    // Accepts "1,4" / "1.4", "−2" / "-2", spaces, and numerically equal values like "0.50"
+    function normalizeAnswer(s) {
+      return String(s).toLowerCase().replace(/[−–]/g, "-").replace(/\s/g, "").replace(",", ".");
+    }
+
+    function answersMatch(input, accepted) {
+      const a = normalizeAnswer(input), b = normalizeAnswer(accepted);
+      if (a === b) return true;
+      const na = Number(a), nb = Number(b);
+      return a !== "" && b !== "" && !isNaN(na) && !isNaN(nb) && Math.abs(na - nb) < 1e-9;
+    }
+
+    function checkTestAnswer() {
+      if (state.answeredCurrent) return;
+      const raw = document.getElementById("testAnswerInput").value.trim();
+      if (!raw) return;
+      const q = state.questions[state.qIndex];
+      const fb = document.getElementById("testFeedbackBanner");
+      fb.classList.remove("hidden");
+      profile.totalAttempts++;
+
+      if (q.accept.some(acc => answersMatch(raw, acc))) {
+        state.answeredCurrent = true;
+        profile.correctAttempts++;
+        profile.streak++;
+        if (state.boss) {
+          if (profile.streak >= 4) unlockBadge("streak_master");
+          saveProfile();
+          fb.className = "rounded-2xl p-4 border text-sm leading-relaxed bg-emerald-950/60 border-emerald-500/50 text-emerald-200";
+          fb.textContent = state.lang === "en" ? "✅ Direct hit on the Boss!" : "✅ Volltreffer beim Boss!";
+          document.getElementById("nextQuestionBtn").classList.remove("hidden");
+          return;
+        }
+        const xpGain = Math.round(25 * (state.difficulty === 1 ? 1 : state.difficulty === 2 ? 1.5 : 2));
+        const coinGain = Math.round(20 * getCoinMultiplier() * (state.hintUsed ? 0.8 : 1.0));
+        profile.xp += xpGain;
+        profile.perkCoins += coinGain;
+        recalcLevel();
+        if (profile.streak >= 4) unlockBadge("streak_master");
+        saveProfile();
+        showFloatingGain("xpFloatAnchor", `+${xpGain} XP`, "text-cyan-300");
+        showFloatingGain("coinFloatAnchor", `+${coinGain} 🪙`, "text-amber-300");
+        fb.className = "rounded-2xl p-4 border text-sm leading-relaxed bg-emerald-950/60 border-emerald-500/50 text-emerald-200";
+        fb.textContent = state.lang === "en"
+          ? `✅ Spot on! Streak ${profile.streak}🔥 & accuracy earned +${coinGain} Perk Coins!`
+          : `✅ Genau richtig! Serie ${profile.streak}🔥 & Genauigkeit bringen dir +${coinGain} Belohnungs-Münzen!`;
+        document.getElementById("nextQuestionBtn").classList.remove("hidden");
+      } else {
+        state.qMistakes++;
+        profile.streak = 0;
+        saveProfile();
+        const hint = state.lang === "en" ? q.hintEn : q.hintDe;
+        if (state.boss) {
+          state.boss.hearts--;
+          renderBossHearts();
+          if (state.boss.hearts <= 0) {
+            state.boss.over = true;
+            state.answeredCurrent = true;
+            fb.className = "rounded-2xl p-4 border text-sm leading-relaxed bg-rose-950/60 border-rose-500/50 text-rose-200";
+            fb.textContent = state.lang === "en"
+              ? `💔 The Boss won this time. Tip for next round: ${hint}`
+              : `💔 Diesmal hat der Boss gewonnen. Tipp für die nächste Runde: ${hint}`;
+            document.getElementById("nextQuestionBtn").classList.remove("hidden");
+            return;
+          }
+          fb.className = "rounded-2xl p-4 border text-sm leading-relaxed bg-rose-950/60 border-rose-500/50 text-rose-200";
+          fb.textContent = state.lang === "en"
+            ? `💥 The Boss hit you! ${state.boss.hearts} heart(s) left. Tip: ${hint}`
+            : `💥 Der Boss hat dich getroffen! Noch ${state.boss.hearts} Herz(en). Tipp: ${hint}`;
+          return;
+        }
+        fb.className = "rounded-2xl p-4 border text-sm leading-relaxed bg-rose-950/60 border-rose-500/50 text-rose-200";
+        fb.textContent = state.lang === "en"
+          ? `⚠️ Not quite—your streak reset to 0. Try again with this tip: ${hint}`
+          : `⚠️ Noch nicht ganz – deine Serie ist auf 0 zurückgefallen. Versuch es mit diesem Tipp: ${hint}`;
+      }
+    }
+
+    function advanceTestQuestion() {
+      if (state.boss) {
+        if (state.boss.over) { endBossRound(false); return; }
+        state.qIndex++;
+        if (state.qIndex >= state.questions.length) { endBossRound(true); return; }
+        renderTestQuestion();
+        return;
+      }
+      state.qIndex++;
+      if (state.qIndex >= state.questions.length) {
+        const nodeId = ARITHMETIC_NODES[state.activeNodeIdx].id;
+        if (!profile.completedLessons.includes(nodeId)) profile.completedLessons.push(nodeId);
+        if (state.qMistakes === 0) {
+          profile.perkCoins += 25;
+          showFloatingGain("coinFloatAnchor", "+25 🪙", "text-amber-300");
+        }
+        saveProfile();
+        unlockBadge("subject_explorer");
+        if (state.qMistakes === 0) unlockBadge("perfectionist");
+        switchArenaTab("learn");
+        return;
+      }
+      renderTestQuestion();
+    }
+
+    // =========================================================================
+    // 9b. SHOP TILL GAME (mixes ×, +, − and ÷ in one real-life task)
+    // =========================================================================
+    const SHOP_ITEMS = [
+      { icon: "📓", en: "notebook", enP: "notebooks", de: "Heft", deP: "Hefte" },
+      { icon: "✏️", en: "pencil", enP: "pencils", de: "Bleistift", deP: "Bleistifte" },
+      { icon: "🧃", en: "juice", enP: "juices", de: "Saft", deP: "Säfte" },
+      { icon: "🍎", en: "apple bag", enP: "apple bags", de: "Apfeltüte", deP: "Apfeltüten" },
+      { icon: "🍫", en: "chocolate bar", enP: "chocolate bars", de: "Schokoriegel", deP: "Schokoriegel" },
+      { icon: "🥖", en: "baguette", enP: "baguettes", de: "Baguette", deP: "Baguettes" }
+    ];
+
+    function buildShopOrders() {
+      const t = state.difficulty;
+      const orders = [];
+      for (let i = 0; i < 5; i++) {
+        const pool = SHOP_ITEMS.slice().sort(() => Math.random() - 0.5);
+        const i1 = pool[0], i2 = pool[1];
+        const pMax = t === 1 ? 4 : t === 2 ? 8 : 15, qMax = t === 1 ? 4 : t === 2 ? 6 : 9;
+        const p1 = randInt(1, pMax), p2 = randInt(1, pMax);
+        const q1 = randInt(2, qMax);
+        let q2 = randInt(2, qMax), n = 2, total = p1 * q1 + p2 * q2;
+        for (let extra = 0; extra < 12; extra++) {
+          const tot = p1 * q1 + p2 * (q2 + extra);
+          const ks = [2, 3, 4, 5].filter(k => tot % k === 0);
+          if (ks.length) { n = ks[randInt(0, ks.length - 1)]; q2 += extra; total = tot; break; }
+        }
+        const pay = [10, 20, 50, 100, 200, 500].find(v => v >= total);
+        orders.push({ items: [{ ...i1, p: p1, q: q1 }, { ...i2, p: p2, q: q2 }], total, pay, change: pay - total, n, share: total / n, attempts: 0, solved: false });
+      }
+      return orders;
+    }
+
+    function startShopGame() {
+      state.shop = { idx: 0, orders: buildShopOrders(), mistakes: 0 };
+      renderShopOrder(true);
+    }
+
+    function renderShopOrder(clearInputs) {
+      const s = state.shop;
+      if (!s) return;
+      const o = s.orders[s.idx];
+      const en = state.lang === "en";
+      document.getElementById("shopOrderList").innerHTML = o.items.map(it =>
+        `<li>${it.icon} ${it.q} × ${en ? (it.q === 1 ? it.en : it.enP) : (it.q === 1 ? it.de : it.deP)} — €${it.p} ${en ? "each" : "pro Stück"}</li>`).join("");
+      document.getElementById("shopPayLine").textContent = en
+        ? `💶 The customer pays with a €${o.pay} note.` : `💶 Der Kunde bezahlt mit einem ${o.pay}-€-Schein.`;
+      document.getElementById("shopShareLine").textContent = en
+        ? `👫 ${o.n} friends split the total bill equally.` : `👫 ${o.n} Freunde teilen sich den Gesamtpreis gleichmäßig.`;
+      document.getElementById("shopDots").innerHTML = s.orders.map((x, i) => {
+        const cls = x.solved ? "bg-emerald-400" : i === s.idx ? "bg-cyan-400 scale-125" : "bg-slate-700";
+        return `<span class="w-2.5 h-2.5 rounded-full transition ${cls}"></span>`;
+      }).join("");
+      if (clearInputs) {
+        ["shopTotalInput", "shopChangeInput", "shopShareInput"].forEach(id => { document.getElementById(id).value = ""; });
+        document.getElementById("shopFeedback").classList.add("hidden");
+        document.getElementById("shopNextBtn").classList.add("hidden");
+        document.getElementById("shopCheckBtn").disabled = false;
+      }
+    }
+
+    function checkShopOrder() {
+      const s = state.shop;
+      if (!s) return;
+      const o = s.orders[s.idx];
+      if (o.solved) return;
+      const vals = ["shopTotalInput", "shopChangeInput", "shopShareInput"].map(id => document.getElementById(id).value.trim());
+      if (vals.some(v => v === "")) return;
+      const ok = [answersMatch(vals[0], String(o.total)), answersMatch(vals[1], String(o.change)), answersMatch(vals[2], String(o.share))];
+      const fb = document.getElementById("shopFeedback");
+      const en = state.lang === "en";
+      fb.classList.remove("hidden");
+      profile.totalAttempts++;
+
+      if (ok.every(Boolean)) {
+        const perfect = o.attempts === 0;
+        o.solved = true;
+        profile.correctAttempts++;
+        profile.streak++;
+        const xpGain = Math.round((perfect ? 30 : 12) * (state.difficulty === 1 ? 1 : state.difficulty === 2 ? 1.5 : 2));
+        const coinGain = Math.round((perfect ? 25 : 10) * getCoinMultiplier());
+        profile.xp += xpGain;
+        profile.perkCoins += coinGain;
+        recalcLevel();
+        if (profile.streak >= 4) unlockBadge("streak_master");
+        saveProfile();
+        showFloatingGain("xpFloatAnchor", `+${xpGain} XP`, "text-cyan-300");
+        showFloatingGain("coinFloatAnchor", `+${coinGain} 🪙`, "text-amber-300");
+        fb.className = "rounded-2xl p-4 border text-sm leading-relaxed bg-emerald-950/60 border-emerald-500/50 text-emerald-200";
+        fb.textContent = en
+          ? `✅ ${perfect ? "Perfect till!" : "Till balanced."} Total €${o.total}, change €${o.change}, each friend pays €${o.share}. +${coinGain} Perk Coins!`
+          : `✅ ${perfect ? "Perfekte Kasse!" : "Kasse stimmt."} Gesamt ${o.total} €, Wechselgeld ${o.change} €, jeder Freund zahlt ${o.share} €. +${coinGain} Belohnungs-Münzen!`;
+        document.getElementById("shopNextBtn").classList.remove("hidden");
+        document.getElementById("shopCheckBtn").disabled = true;
+        renderShopOrder(false);
+      } else {
+        o.attempts++;
+        s.mistakes++;
+        profile.streak = 0;
+        saveProfile();
+        const tips = [];
+        if (!ok[0]) tips.push(en ? "Total: multiply each price by its amount, then add the two results."
+          : "Gesamtpreis: Multipliziere jeden Preis mit der Anzahl und addiere dann beide Ergebnisse.");
+        if (!ok[1]) tips.push(en ? `Change: subtract the total from the note (${o.pay} − total).`
+          : `Wechselgeld: Ziehe den Gesamtpreis vom Schein ab (${o.pay} − Gesamtpreis).`);
+        if (!ok[2]) tips.push(en ? `Share: divide the total by ${o.n}.` : `Anteil: Teile den Gesamtpreis durch ${o.n}.`);
+        fb.className = "rounded-2xl p-4 border text-sm leading-relaxed bg-rose-950/60 border-rose-500/50 text-rose-200";
+        fb.textContent = (en ? "⚠️ Check these steps: " : "⚠️ Prüfe diese Schritte: ") + tips.join(" ");
+      }
+    }
+
+    function nextShopCustomer() {
+      const s = state.shop;
+      if (!s) return;
+      if (s.idx + 1 >= s.orders.length) {
+        if (s.mistakes === 0) {
+          profile.perkCoins += 40;
+          showFloatingGain("coinFloatAnchor", "+40 🪙", "text-amber-300");
+        }
+        saveProfile();
+        unlockBadge("shopkeeper");
+        startShopGame();
+        return;
+      }
+      s.idx++;
+      renderShopOrder(true);
+    }
+
+    // =========================================================================
+    // 10. REWARD VAULT & PARENT GUARDRAILS
+    // =========================================================================
+    function monthKeyNow() {
+      const now = new Date();
+      return `${now.getFullYear()}-${now.getMonth()}`;
+    }
+
+    function getMonthlyRedemptions(rewardId) {
+      const ym = monthKeyNow();
+      return profile.vouchers.filter(v => v.rewardId === rewardId && v.monthKey === ym).length;
+    }
+
+    function renderRewardVault() {
+      document.getElementById("vaultCoinBalance").textContent = profile.perkCoins;
+      const dict = I18N[state.lang];
+      document.getElementById("rewardCardsGrid").innerHTML = profile.rewards.map(r => {
+        const title = state.lang === "en" ? r.en : r.de;
+        const desc = state.lang === "en" ? r.descEn : r.descDe;
+        const used = getMonthlyRedemptions(r.id);
+        const capReached = used >= r.monthlyCap;
+        const canAfford = profile.perkCoins >= r.cost;
+        const streakOk = profile.streak >= r.streakReq;
+        const enabled = !capReached && canAfford && streakOk;
+        let label = dict.redeemBtn;
+        if (capReached) label = dict.capReached;
+        else if (!canAfford) label = dict.needMoreCoins;
+        else if (!streakOk) label = `🔥 ${r.streakReq} Streak`;
+        return `
+          <div class="bg-slate-950 border ${enabled ? 'border-amber-400/50' : 'border-slate-800'} rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-3xl">${r.icon}</span>
+                <span class="font-mono-num text-sm font-black px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">🪙 ${r.cost}</span>
+              </div>
+              <h3 class="font-bold text-white text-sm mt-2">${title}</h3>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">${desc}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400 font-bold">${used}/${r.monthlyCap} / mo ${r.streakReq > 0 ? `• 🔥${r.streakReq}+` : ''}</span>
+              <button onclick="redeemReward('${r.id}')" ${enabled ? '' : 'disabled'}
+                class="px-3 py-1.5 rounded-xl text-xs font-black transition ${enabled ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">${label}</button>
+            </div>
+          </div>`;
+      }).join("");
+      renderVoucherHistory();
+    }
+
+    function redeemReward(rewardId) {
+      const r = profile.rewards.find(x => x.id === rewardId);
+      if (!r || profile.perkCoins < r.cost || profile.streak < r.streakReq || getMonthlyRedemptions(rewardId) >= r.monthlyCap) return;
+      profile.perkCoins -= r.cost;
+      profile.vouchers.unshift({
+        uid: "VCH-" + Math.floor(1000 + Math.random() * 9000),
+        rewardId: r.id, titleEn: r.en, titleDe: r.de, icon: r.icon,
+        date: new Date().toLocaleDateString(), monthKey: monthKeyNow(), used: false
+      });
+      saveProfile();
+      unlockBadge("vault_redeemer");
+      renderRewardVault();
+    }
+
+    function markVoucherUsed(uid) {
+      const v = profile.vouchers.find(x => x.uid === uid);
+      if (v) { v.used = true; saveProfile(); renderRewardVault(); }
+    }
+
+    function renderVoucherHistory() {
+      const dict = I18N[state.lang];
+      const hist = document.getElementById("vaultVoucherHistory");
+      const mini = document.getElementById("miniVoucherList");
+      if (profile.vouchers.length === 0) {
+        hist.innerHTML = `<p class="text-xs text-slate-500">${dict.noVouchersYet}</p>`;
+        mini.innerHTML = `<p class="text-xs text-slate-500">${dict.noVouchersYet}</p>`;
+        return;
+      }
+      hist.innerHTML = profile.vouchers.map(v => {
+        const title = state.lang === "en" ? v.titleEn : v.titleDe;
+        return `
+          <div class="bg-slate-950 border ${v.used ? 'border-slate-800 opacity-60' : 'border-emerald-500/40'} rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${v.icon}</span>
+              <div>
+                <div class="text-xs font-extrabold text-white">${title}</div>
+                <div class="text-[11px] font-mono-num text-slate-400">${v.uid} • ${v.date}</div>
+              </div>
+            </div>
+            ${v.used
+              ? `<span class="text-xs font-bold text-slate-500 px-2 py-1 bg-slate-900 rounded-lg">${dict.usedLabel}</span>`
+              : `<button onclick="markVoucherUsed('${v.uid}')" class="text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg hover:bg-emerald-500/30">${dict.markUsedBtn}</button>`}
+          </div>`;
+      }).join("");
+      mini.innerHTML = profile.vouchers.slice(0, 2).map(v => {
+        const title = state.lang === "en" ? v.titleEn : v.titleDe;
+        return `
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+            <span class="truncate text-slate-200 font-bold">${v.icon} ${title}</span>
+            <span class="text-[10px] font-bold ${v.used ? 'text-slate-500' : 'text-emerald-400'} shrink-0 ml-2">${v.used ? dict.usedLabel : '✓'}</span>
+          </div>`;
+      }).join("");
+    }
+
+    function toggleParentPinBox() {
+      document.getElementById("parentPinBox").classList.toggle("hidden");
+    }
+
+    function unlockParentSettings() {
+      if (document.getElementById("parentPinInput").value !== "1234") return;
+      document.getElementById("parentControlsArea").classList.remove("hidden");
+      document.getElementById("parentPriceEditor").innerHTML = profile.rewards.map((r, i) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-900 p-2 rounded-lg">
+          <span class="truncate text-slate-200">${r.icon} ${state.lang === "en" ? r.en : r.de}</span>
+          <input type="number" value="${r.cost}" step="10" min="10" onchange="updateRewardPrice(${i}, this.value)"
+            class="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-1 font-mono-num text-amber-300 text-right" />
+        </div>`).join("");
+    }
+
+    function updateRewardPrice(idx, newCost) {
+      profile.rewards[idx].cost = Math.max(10, Number(newCost) || 10);
+      saveProfile();
+      renderRewardVault();
+    }
+
+    function resetMonthlyCaps() {
+      profile.vouchers.forEach(v => { v.monthKey = "reset"; });
+      saveProfile();
+      renderRewardVault();
+    }
+
+    // =========================================================================
+    // 11. HUD, TOASTS & PASSPORT
+    // =========================================================================
+    function updateAllUI() {
+      const dict = I18N[state.lang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (dict[k]) el.textContent = dict[k];
+      });
+
+      document.getElementById("hudRankBadge").textContent = `Lv.${profile.level} ${dict.ranks[profile.level - 1] || dict.ranks[0]}`;
+      document.getElementById("hudXpText").textContent = profile.xp;
+      document.getElementById("hudCoinsText").textContent = profile.perkCoins;
+      document.querySelector("#hudStreak span").textContent = profile.streak;
+      document.getElementById("hudBadgeCount").textContent = `${profile.badges.length}/${BADGES.length}`;
+      document.getElementById("hudAccuracy").textContent = `${Math.round(getAccuracyRate() * 100)}%`;
+      document.getElementById("hudCoinMultiplier").textContent = `${getCoinMultiplier().toFixed(2)}x`;
+
+      const thresholds = [0, 250, 600, 1200];
+      let pct = 100;
+      if (profile.level < 4) {
+        const minXp = thresholds[profile.level - 1], maxXp = thresholds[profile.level];
+        pct = Math.min(100, Math.max(5, ((profile.xp - minXp) / (maxXp - minXp)) * 100));
+      }
+      document.getElementById("hudXpBar").style.width = `${pct}%`;
+
+      const nextReward = profile.rewards.find(r => profile.perkCoins < r.cost) || profile.rewards[profile.rewards.length - 1];
+      document.getElementById("goalRewardName").textContent = `${nextReward.icon} ${state.lang === "en" ? nextReward.en : nextReward.de}`;
+      document.getElementById("goalFractionText").textContent = `${profile.perkCoins} / ${nextReward.cost} 🪙`;
+      document.getElementById("goalProgressBar").style.width = `${Math.min(100, (profile.perkCoins / nextReward.cost) * 100)}%`;
+
+      renderSkillPath();
+      updateLearnTexts();
+      drawTopicCanvas();
+      if (state.arenaTab === "test") refreshTestText();
+      if (state.arenaTab === "shop") renderShopOrder(false);
+      renderVoucherHistory();
+      renderBadgeGrid();
+      updatePassportCode();
+      if (!document.getElementById("vaultModal").classList.contains("hidden")) renderRewardVault();
+    }
+
+    function showFloatingGain(anchorId, text, colorClass) {
+      const anchor = document.getElementById(anchorId);
+      const el = document.createElement("div");
+      el.className = `xp-popup font-mono-num font-black text-xs sm:text-sm ${colorClass} whitespace-nowrap`;
+      el.textContent = text;
+      anchor.appendChild(el);
+      setTimeout(() => el.remove(), 1300);
+    }
+
+    function showBadgeToast(badge) {
+      const container = document.getElementById("badgeToastContainer");
+      const title = state.lang === "en" ? badge.en : badge.de;
+      const sub = state.lang === "en" ? "Badge Unlocked!" : "Abzeichen freigeschaltet!";
+      const toast = document.createElement("div");
+      toast.className = "badge-toast bg-slate-900 border-2 border-amber-400 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3";
+      toast.innerHTML = `
+        <span class="text-3xl">${badge.icon}</span>
+        <div>
+          <div class="text-[11px] uppercase font-extrabold text-amber-400">${sub}</div>
+          <div class="font-display font-bold text-white text-base">${title}</div>
+        </div>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 4100);
+    }
+
+    function renderBadgeGrid() {
+      document.getElementById("badgeGrid").innerHTML = BADGES.map(b => {
+        const unlocked = profile.badges.includes(b.id);
+        return `
+          <div class="p-3.5 rounded-2xl border ${unlocked ? 'bg-slate-800 border-amber-400/60' : 'bg-slate-950/60 border-slate-800 opacity-55'} flex items-center gap-3">
+            <div class="text-3xl ${unlocked ? '' : 'grayscale'}">${b.icon}</div>
+            <div>
+              <div class="font-bold text-sm ${unlocked ? 'text-amber-300' : 'text-slate-400'}">${state.lang === "en" ? b.en : b.de}</div>
+              <div class="text-xs text-slate-400">${state.lang === "en" ? b.descEn : b.descDe}</div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openModal(id) {
+      if (id === "vaultModal") { document.getElementById(id).classList.remove("hidden"); renderRewardVault(); }
+      updatePassportCode();
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function updatePassportCode() {
+      try {
+        const core = {
+          xp: profile.xp, level: profile.level, streak: profile.streak,
+          badges: profile.badges, completedLessons: profile.completedLessons, perkCoins: profile.perkCoins
+        };
+        document.getElementById("passportExportInput").value = "EXP-" + btoa(JSON.stringify(core));
+      } catch (e) {}
+    }
+
+    function copyPassportCode() {
+      const input = document.getElementById("passportExportInput");
+      input.select();
+      try { navigator.clipboard && navigator.clipboard.writeText(input.value); } catch (e) {}
+      const msg = document.getElementById("passportStatusMsg");
+      msg.textContent = I18N[state.lang].copiedMsg;
+      msg.className = "text-xs text-emerald-400 mt-2";
+    }
+
+    function importPassportCode() {
+      const raw = document.getElementById("passportImportInput").value.trim();
+      const msg = document.getElementById("passportStatusMsg");
+      try {
+        if (!raw.startsWith("EXP-")) throw new Error("prefix");
+        const d = JSON.parse(atob(raw.slice(4)));
+        if (typeof d.xp !== "number" || !Array.isArray(d.badges)) throw new Error("schema");
+        profile = {
+          ...profile,
+          xp: d.xp,
+          streak: Number(d.streak) || 0,
+          badges: d.badges,
+          completedLessons: Array.isArray(d.completedLessons) ? d.completedLessons : [],
+          perkCoins: typeof d.perkCoins === "number" ? d.perkCoins : profile.perkCoins
+        };
+        recalcLevel();
+        saveProfile();
+        msg.textContent = I18N[state.lang].loadedMsg;
+        msg.className = "text-xs text-emerald-400 mt-2";
+      } catch (e) {
+        msg.textContent = I18N[state.lang].invalidCodeMsg;
+        msg.className = "text-xs text-rose-400 mt-2";
+      }
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    loadProfile();
+    buildSliders();
+    updateAllUI();
+  </script>
+</body>
+</html>
