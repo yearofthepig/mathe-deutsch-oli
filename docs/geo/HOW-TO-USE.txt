@@ -1,0 +1,33 @@
+GeoQuest – Geo-Tresor  -  HOW TO USE
+=============================================
+
+OPTION A: just open it (easiest, works with no internet)
+  1. Unzip this folder.
+  2. Double-click index.html. It opens in your browser (Chrome, Edge, Firefox or Safari).
+  3. Your progress is saved in that browser on that device.
+
+OPTION B: install it as an app (needs the files put on a website once)
+  A web app can only be installed from an https:// address, not from a double-clicked file.
+  1. Upload the whole folder to any static host, for example GitHub Pages, Netlify Drop
+     (app.netlify.com/drop) or a school/home web server.
+  2. Open the address once while online. The app caches itself.
+  3. Install it:
+       - Chrome / Edge on PC or Android: install icon in the address bar, or menu > "Install app".
+       - Safari on iPhone / iPad: Share > "Add to Home Screen".
+  4. From then on it starts from the home screen and works with no internet.
+
+MOVING PROGRESS TO ANOTHER DEVICE
+  Open the passport button (the passport icon at the top), copy the Passport Code,
+  and paste it into the same box on the other device.
+
+QUICK LOCAL TEST OF THE INSTALLABLE VERSION (optional, on a computer with Python)
+  Open a terminal in this folder and run:  python3 -m http.server 8080
+  Then visit http://localhost:8080 in Chrome or Edge.
+
+---------------------------------------------------------------
+ANLEITUNG (Deutsch)
+  Variante A: Ordner entpacken und index.html doppelklicken. Funktioniert ohne Internet.
+  Variante B: Ordner einmal auf eine Webseite hochladen (z. B. GitHub Pages oder Netlify Drop),
+              die Adresse online öffnen und dann "App installieren" bzw. auf dem iPhone
+              "Zum Home-Bildschirm" wählen. Danach läuft die App ohne Internet.
+  Fortschritt mitnehmen: Reisepass-Symbol oben öffnen, Code kopieren, auf dem anderen Gerät einfügen.

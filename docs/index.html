@@ -16,6 +16,9 @@
     .icon { font-size: 2rem; }
     .title { font-weight: 800; font-size: 1.15rem; margin: 8px 0 4px; }
     .small { font-size: 0.8rem; color: #64748b; margin-top: 24px; }
+    .downloads { list-style: none; padding: 0; display: grid; gap: 8px; }
+    .downloads a { display: inline-block; padding: 10px 14px; border-radius: 12px; background: #1e293b; border: 1px solid #334155; color: #e2e8f0; text-decoration: none; min-height: 44px; box-sizing: border-box; }
+    .downloads a:hover, .downloads a:focus { border-color: #22d3ee; }
   </style>
 </head>
 <body>
@@ -23,11 +26,37 @@
     <h1>🧭 LearnQuest Vault</h1>
     <p>Learn with real-world examples. Works offline once opened. English | Deutsch.</p>
     <div class="cards">
-      <a class="card" href="math/"><div class="icon">➗</div><div class="title">MathQuest Vault</div><div>Arithmetic, fractions, decimals, negatives, ratios, a shop-till game and boss rounds. Grades 5 to 6.</div></a>
-      <a class="card" href="math-plus/"><div class="icon">📐</div><div class="title">MathQuest Plus</div><div>Intermediate maths for ages 9 to 13: large numbers, fractions, percentages, angles, algebra, equations, statistics, probability and a city planner game.</div></a>
-      <a class="card" href="german/"><div class="icon">🇩🇪</div><div class="title">LearnQuest: Math &amp; German</div><div>Everything in MathQuest plus German vocabulary and grammar, from greetings to the passive voice.</div></a>
+      <a class="card" href="math/"><div class="icon">➗</div><div class="title">MathQuest</div><div>All maths in one app, ages 8 to 13: the four operations, fractions, decimals, percentages, angles, algebra, equations, statistics and probability, plus the Shop Till and City Planner games.</div></a>
+      <a class="card" href="german/"><div class="icon">🇩🇪</div><div class="title">DeutschQuest</div><div>German language and grammar: greetings, articles, verbs, word order, cases, separable verbs, Konjunktiv II, passive and relative clauses.</div></a>
+      <a class="card" href="french/"><div class="icon">🇫🇷</div><div class="title">FrenchQuest</div><div>French from greetings, numbers and articles to the passé composé, imparfait and object pronouns, with French speech, an accent keyboard and the Café in Paris game.</div></a>
+      <a class="card" href="geo/"><div class="icon">🌍</div><div class="title">GeoQuest</div><div>Geography for ages 9 to 13: continents, compass and map scale, Germany and Europe, climate, seasons, plate tectonics and a route-tracing expedition.</div></a>
+      <a class="card" href="science/"><div class="icon">🔬</div><div class="title">ScienceQuest</div><div>Physics and science for ages 9 to 13: states of matter, forces and simple machines, circuits, magnets, light and sound, energy, space, ecosystems and a lab challenge.</div></a>
+      <a class="card" href="space/"><div class="icon">🪐</div><div class="title">SpaceQuest</div><div>Space and astronomy for ages 9 to 13: Sun, Earth and Moon, planets, gravity, the speed of light, light-years, stars, galaxies, black holes and the Mission Control game.</div></a>
+      <a class="card" href="optics/"><div class="icon">🔦</div><div class="title">OpticsQuest</div><div>Light and optics for ages 9 to 13: shadows, mirrors, refraction, lenses, the eye and glasses, rainbows and colour mixing, with a ray-traced Laser Maze.</div></a>
     </div>
-    <p class="small">Tip: open an app once while online, then use "Install app" (Chrome / Edge) or Share, then "Add to Home Screen" (iPhone / iPad).</p>
+    <p class="small">📶 Open this page once while online: all apps are then saved on this device and also work without internet. To install an app, open it and use "Install app" (Chrome / Edge) or Share, then "Add to Home Screen" (iPhone / iPad).<br />📶 Öffne diese Seite einmal mit Internet: Danach sind alle Apps auf diesem Gerät gespeichert und funktionieren auch offline.</p>
+    <p id="offline-status" class="small"></p>
+    <h2 style="font-size:1.1rem;margin-top:28px">💾 Offline files for a computer / Offline-Dateien für den Computer</h2>
+    <p>Each file is a complete app. Download it, then double-click it to open, even with no internet. Progress is saved in that browser.<br />Jede Datei ist eine komplette App: herunterladen und doppelklicken, auch ohne Internet.</p>
+    <ul class="downloads">
+      <li><a href="downloads/mathquest-offline.html" download>⬇️ MathQuest – Mathe-Tresor (626 KB)</a></li>
+      <li><a href="downloads/deutschquest-offline.html" download>⬇️ DeutschQuest – Deutsch-Tresor (639 KB)</a></li>
+      <li><a href="downloads/geoquest-offline.html" download>⬇️ GeoQuest – Geo-Tresor (587 KB)</a></li>
+      <li><a href="downloads/sciencequest-offline.html" download>⬇️ ScienceQuest – Forscher-Tresor (618 KB)</a></li>
+      <li><a href="downloads/frenchquest-offline.html" download>⬇️ FrenchQuest – Französisch-Tresor (612 KB)</a></li>
+      <li><a href="downloads/spacequest-offline.html" download>⬇️ SpaceQuest – Weltraum-Tresor (653 KB)</a></li>
+      <li><a href="downloads/opticsquest-offline.html" download>⬇️ OpticsQuest – Optik-Tresor (665 KB)</a></li>
+    </ul>
   </main>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        var el = document.getElementById('offline-status');
+        var done = function () { el.textContent = '✅ All apps are saved for offline use on this device. / Alle Apps sind offline gespeichert.'; };
+        if (reg.active) done(); else navigator.serviceWorker.addEventListener('controllerchange', done);
+        navigator.serviceWorker.ready.then(done);
+      }).catch(function () {});
+    }
+  </script>
 </body>
 </html>

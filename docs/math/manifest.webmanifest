@@ -1,7 +1,7 @@
 {
-  "name": "MathQuest Vault – Mathe-Tresor",
+  "name": "MathQuest – Mathe-Tresor",
   "short_name": "MathQuest",
-  "description": "Learn arithmetic with real-world examples. Works offline. EN | DE.",
+  "description": "Maths for ages 8 to 13 in one app: basic arithmetic to algebra, geometry and data, with Shop Till and City Planner games. Works offline. EN | DE.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

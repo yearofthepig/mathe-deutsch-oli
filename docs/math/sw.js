@@ -1,5 +1,6 @@
 // Caches the whole app on first visit so it keeps working with no internet.
-const CACHE = 'mathquest-v5';
+const CACHE = 'mathquest-v6-32c271fd';
+const OLD = []; // caches of retired apps that used this address
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -9,12 +10,16 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => (k.indexOf('mathquest-') === 0 || OLD.indexOf(k.split('-')[0]) !== -1) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  // Own cache first, then the network, then any other cache (for example the site-wide one)
+  e.respondWith(
+    caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }))
+      .then(hit => hit || fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true })))
+  );
 });

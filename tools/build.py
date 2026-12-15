@@ -10,10 +10,18 @@ Per app it writes (next to the source file):
   <name>-webapp/        folder to host (GitHub Pages, Netlify, school server...)
   <name>-webapp.zip     the same folder, zipped for sending
 
-Apps:
-  mathquest-vault.html    -> mathquest-vault-offline.html,  mathquest-webapp/,  mathquest-webapp.zip
-  learnquest-german.html  -> learnquest-german-offline.html, learnquest-webapp/, learnquest-webapp.zip
+Apps (see APPS below):
+  mathquest.html     -> /math/     (all maths: basic, intermediate, advanced)
+  deutschquest.html  -> /german/   (German language and grammar)
+  geoquest.html      -> /geo/
+  sciencequest.html  -> /science/
+  frenchquest.html   -> /french/
+  spacequest.html    -> /space/
+  opticsquest.html   -> /optics/
+  /math-plus/ only redirects to /math/ (MathQuest Plus was merged into MathQuest).
 """
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -25,7 +33,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TAILWIND = os.path.join(HERE, "tailwind-play.js")
-VERSION = "v5"
+VERSION = "v6"
 
 
 def arg_value(flag, default):
@@ -40,22 +48,46 @@ OUT = arg_value("--out", ROOT)
 
 APPS = [
     {
-        "src": "mathquest-vault.html", "offline": "mathquest-vault-offline.html",
+        "src": "mathquest.html", "offline": "mathquest-offline.html",
         "dir": "mathquest-webapp", "slug": "mathquest", "sub": "math",
-        "name": "MathQuest Vault – Mathe-Tresor", "short": "MathQuest",
-        "desc": "Learn arithmetic with real-world examples. Works offline. EN | DE.",
+        "name": "MathQuest – Mathe-Tresor", "short": "MathQuest",
+        "desc": "Maths for ages 8 to 13 in one app: basic arithmetic to algebra, geometry and data, with Shop Till and City Planner games. Works offline. EN | DE.",
     },
     {
-        "src": "learnquest-german.html", "offline": "learnquest-german-offline.html",
-        "dir": "learnquest-webapp", "slug": "learnquest", "sub": "german",
-        "name": "LearnQuest Vault – Math & German | Lern-Tresor", "short": "LearnQuest",
-        "desc": "Math plus German language and grammar with real-world examples. Works offline. EN | DE.",
+        "src": "deutschquest.html", "offline": "deutschquest-offline.html",
+        "dir": "deutschquest-webapp", "slug": "deutschquest", "sub": "german", "old": ["learnquest"],
+        "name": "DeutschQuest – Deutsch-Tresor", "short": "DeutschQuest",
+        "desc": "German language and grammar from greetings to the passive voice, with real-world examples. Works offline. EN | DE.",
     },
     {
-        "src": "mathquest-plus.html", "offline": "mathquest-plus-offline.html",
-        "dir": "mathquest-plus-webapp", "slug": "mathquestplus", "sub": "math-plus",
-        "name": "MathQuest Plus – Mathe-Tresor Plus", "short": "MathQuest+",
-        "desc": "Intermediate maths for ages 9 to 13: algebra, geometry, data and a city planner game. Works offline. EN | DE.",
+        "src": "geoquest.html", "offline": "geoquest-offline.html",
+        "dir": "geoquest-webapp", "slug": "geoquest", "sub": "geo",
+        "name": "GeoQuest – Geo-Tresor", "short": "GeoQuest",
+        "desc": "Geography for ages 9 to 13: maps, compass, climate, Germany, Europe and an explorer expedition. Works offline. EN | DE.",
+    },
+    {
+        "src": "sciencequest.html", "offline": "sciencequest-offline.html",
+        "dir": "sciencequest-webapp", "slug": "sciencequest", "sub": "science",
+        "name": "ScienceQuest – Forscher-Tresor", "short": "ScienceQuest",
+        "desc": "Physics and science for ages 9 to 13: matter, forces, circuits, light, sound, space, ecosystems and a lab challenge. Works offline. EN | DE.",
+    },
+    {
+        "src": "frenchquest.html", "offline": "frenchquest-offline.html",
+        "dir": "frenchquest-webapp", "slug": "frenchquest", "sub": "french",
+        "name": "FrenchQuest – Französisch-Tresor", "short": "FrenchQuest",
+        "desc": "French for ages 9 to 13: greetings and numbers to the passé composé, with a Café in Paris game. Works offline. EN | DE.",
+    },
+    {
+        "src": "spacequest.html", "offline": "spacequest-offline.html",
+        "dir": "spacequest-webapp", "slug": "spacequest", "sub": "space",
+        "name": "SpaceQuest – Weltraum-Tresor", "short": "SpaceQuest",
+        "desc": "Space and astronomy for ages 9 to 13: Sun, Moon and planets, light-years, stars, galaxies, black holes and a Mission Control game. Works offline. EN | DE.",
+    },
+    {
+        "src": "opticsquest.html", "offline": "opticsquest-offline.html",
+        "dir": "opticsquest-webapp", "slug": "opticsquest", "sub": "optics",
+        "name": "OpticsQuest – Optik-Tresor", "short": "OpticsQuest",
+        "desc": "Light and optics for ages 9 to 13: shadows, mirrors, refraction, lenses, the eye, rainbows and colour, with a ray-traced Laser Maze. Works offline. EN | DE.",
     },
 ]
 
@@ -129,6 +161,7 @@ MANIFEST = """{
 
 SERVICE_WORKER = """// Caches the whole app on first visit so it keeps working with no internet.
 const CACHE = '%(slug)s-%(version)s';
+const OLD = %(old)s; // caches of retired apps that used this address
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -138,14 +171,18 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => (k.indexOf('%(slug)s-') === 0 || OLD.indexOf(k.split('-')[0]) !== -1) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  // Own cache first, then the network, then any other cache (for example the site-wide one)
+  e.respondWith(
+    caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }))
+      .then(hit => hit || fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true })))
+  );
 });
 """
 
@@ -185,11 +222,21 @@ ANLEITUNG (Deutsch)
 """
 
 
+EXTERNAL_PATTERNS = [r'<script[^>]+src="https?:', r'<link[^>]+href="https?:', r"@import url\(", r"fonts\.googleapis\.com", r'<img[^>]+src="https?:']
+
+
+def check_offline(name, html):
+    for pat in EXTERNAL_PATTERNS:
+        if re.search(pat, html):
+            sys.exit("NOT OFFLINE: %s still loads something from the internet (%s)" % (name, pat))
+
+
 def make_webapp(cfg):
     os.makedirs(OUT, exist_ok=True)
     app_dir = os.path.join(OUT, cfg["dir"])
     app_zip = os.path.join(OUT, cfg["dir"] + ".zip")
     html = make_offline_html(cfg)
+    check_offline(cfg["src"], html)
     head_extra = (
         '\n  <link rel="manifest" href="manifest.webmanifest" />'
         '\n  <meta name="theme-color" content="#0b1120" />'
@@ -212,7 +259,8 @@ def make_webapp(cfg):
     if os.path.isdir(app_dir):
         shutil.rmtree(app_dir)
     os.makedirs(app_dir)
-    fmt = {"name": cfg["name"], "short": cfg["short"], "desc": cfg["desc"], "slug": cfg["slug"], "version": VERSION}
+    fmt = {"name": cfg["name"], "short": cfg["short"], "desc": cfg["desc"], "slug": cfg["slug"],
+           "version": VERSION + "-" + hashlib.sha1(html.encode("utf-8")).hexdigest()[:8], "old": json.dumps(cfg.get("old", []))}
     write(os.path.join(app_dir, "index.html"), html)
     write(os.path.join(app_dir, "manifest.webmanifest"), MANIFEST % fmt)
     write(os.path.join(app_dir, "sw.js"), SERVICE_WORKER % fmt)
@@ -246,6 +294,9 @@ LANDING = """<!DOCTYPE html>
     .icon { font-size: 2rem; }
     .title { font-weight: 800; font-size: 1.15rem; margin: 8px 0 4px; }
     .small { font-size: 0.8rem; color: #64748b; margin-top: 24px; }
+    .downloads { list-style: none; padding: 0; display: grid; gap: 8px; }
+    .downloads a { display: inline-block; padding: 10px 14px; border-radius: 12px; background: #1e293b; border: 1px solid #334155; color: #e2e8f0; text-decoration: none; min-height: 44px; box-sizing: border-box; }
+    .downloads a:hover, .downloads a:focus { border-color: #22d3ee; }
   </style>
 </head>
 <body>
@@ -253,14 +304,81 @@ LANDING = """<!DOCTYPE html>
     <h1>🧭 LearnQuest Vault</h1>
     <p>Learn with real-world examples. Works offline once opened. English | Deutsch.</p>
     <div class="cards">
-      <a class="card" href="math/"><div class="icon">➗</div><div class="title">MathQuest Vault</div><div>Arithmetic, fractions, decimals, negatives, ratios, a shop-till game and boss rounds. Grades 5 to 6.</div></a>
-      <a class="card" href="math-plus/"><div class="icon">📐</div><div class="title">MathQuest Plus</div><div>Intermediate maths for ages 9 to 13: large numbers, fractions, percentages, angles, algebra, equations, statistics, probability and a city planner game.</div></a>
-      <a class="card" href="german/"><div class="icon">🇩🇪</div><div class="title">LearnQuest: Math &amp; German</div><div>Everything in MathQuest plus German vocabulary and grammar, from greetings to the passive voice.</div></a>
+      <a class="card" href="math/"><div class="icon">➗</div><div class="title">MathQuest</div><div>All maths in one app, ages 8 to 13: the four operations, fractions, decimals, percentages, angles, algebra, equations, statistics and probability, plus the Shop Till and City Planner games.</div></a>
+      <a class="card" href="german/"><div class="icon">🇩🇪</div><div class="title">DeutschQuest</div><div>German language and grammar: greetings, articles, verbs, word order, cases, separable verbs, Konjunktiv II, passive and relative clauses.</div></a>
+      <a class="card" href="french/"><div class="icon">🇫🇷</div><div class="title">FrenchQuest</div><div>French from greetings, numbers and articles to the passé composé, imparfait and object pronouns, with French speech, an accent keyboard and the Café in Paris game.</div></a>
+      <a class="card" href="geo/"><div class="icon">🌍</div><div class="title">GeoQuest</div><div>Geography for ages 9 to 13: continents, compass and map scale, Germany and Europe, climate, seasons, plate tectonics and a route-tracing expedition.</div></a>
+      <a class="card" href="science/"><div class="icon">🔬</div><div class="title">ScienceQuest</div><div>Physics and science for ages 9 to 13: states of matter, forces and simple machines, circuits, magnets, light and sound, energy, space, ecosystems and a lab challenge.</div></a>
+      <a class="card" href="space/"><div class="icon">🪐</div><div class="title">SpaceQuest</div><div>Space and astronomy for ages 9 to 13: Sun, Earth and Moon, planets, gravity, the speed of light, light-years, stars, galaxies, black holes and the Mission Control game.</div></a>
+      <a class="card" href="optics/"><div class="icon">🔦</div><div class="title">OpticsQuest</div><div>Light and optics for ages 9 to 13: shadows, mirrors, refraction, lenses, the eye and glasses, rainbows and colour mixing, with a ray-traced Laser Maze.</div></a>
     </div>
-    <p class="small">Tip: open an app once while online, then use "Install app" (Chrome / Edge) or Share, then "Add to Home Screen" (iPhone / iPad).</p>
+    <p class="small">📶 Open this page once while online: all apps are then saved on this device and also work without internet. To install an app, open it and use "Install app" (Chrome / Edge) or Share, then "Add to Home Screen" (iPhone / iPad).<br />📶 Öffne diese Seite einmal mit Internet: Danach sind alle Apps auf diesem Gerät gespeichert und funktionieren auch offline.</p>
+    <p id="offline-status" class="small"></p>
+    <h2 style="font-size:1.1rem;margin-top:28px">💾 Offline files for a computer / Offline-Dateien für den Computer</h2>
+    <p>Each file is a complete app. Download it, then double-click it to open, even with no internet. Progress is saved in that browser.<br />Jede Datei ist eine komplette App: herunterladen und doppelklicken, auch ohne Internet.</p>
+    <ul class="downloads">
+%(downloads)s
+    </ul>
   </main>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        var el = document.getElementById('offline-status');
+        var done = function () { el.textContent = '✅ All apps are saved for offline use on this device. / Alle Apps sind offline gespeichert.'; };
+        if (reg.active) done(); else navigator.serviceWorker.addEventListener('controllerchange', done);
+        navigator.serviceWorker.ready.then(done);
+      }).catch(function () {});
+    }
+  </script>
 </body>
 </html>
+"""
+
+SITE_SW = """// Site-wide offline cache: the landing page and every app, stored on the first visit.
+const CACHE = 'site-%(version)s';
+const FILES = %(files)s;
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k.indexOf('site-') === 0 && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }))
+      .then(hit => hit || fetch(e.request).catch(() => (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+  );
+});
+"""
+
+
+MOVED_HTML = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="refresh" content="0; url=../math/" /><title>MathQuest has moved</title>
+<style>body{background:#0b1120;color:#f8fafc;font-family:system-ui,sans-serif;padding:24px}a{color:#22d3ee}</style></head>
+<body><p>MathQuest Plus is now part of <a href="../math/">MathQuest</a>. Your progress is kept.<br />MathQuest Plus ist jetzt Teil von <a href="../math/">MathQuest</a>. Dein Fortschritt bleibt erhalten.</p>
+<script>
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { if (r.scope.indexOf('/math-plus/') !== -1) r.unregister(); }); }); }
+  location.replace('../math/');
+</script></body></html>
+"""
+
+# Replaces the old MathQuest Plus service worker: clears its cache and steps aside.
+MOVED_SW = """self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k.indexOf('mathquestplus') === 0; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.registration.unregister(); }).then(function () { return self.clients.matchAll(); })
+    .then(function (cs) { cs.forEach(function (c) { c.navigate('../math/'); }); }));
+});
 """
 
 
@@ -271,8 +389,26 @@ def make_docs():
     os.makedirs(docs)
     for cfg in APPS:
         shutil.copytree(os.path.join(OUT, cfg["dir"]), os.path.join(docs, cfg["sub"]))
-    write(os.path.join(docs, "index.html"), LANDING % ())
+    downloads = os.path.join(docs, "downloads")
+    os.makedirs(downloads)
+    links = []
+    for cfg in APPS:
+        shutil.copy(os.path.join(OUT, cfg["offline"]), os.path.join(downloads, cfg["offline"]))
+        size_kb = os.path.getsize(os.path.join(downloads, cfg["offline"])) // 1024
+        links.append('      <li><a href="downloads/%s" download>⬇️ %s (%d KB)</a></li>' % (cfg["offline"], cfg["name"], size_kb))
+    landing = LANDING % {"downloads": "\n".join(links)}
+    write(os.path.join(docs, "index.html"), landing)
+    files = ["./", "./index.html"]
+    for cfg in APPS:
+        for f in ("", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"):
+            files.append("./%s/%s" % (cfg["sub"], f))
+    site_version = hashlib.sha1("".join(read(os.path.join(docs, c["sub"], "index.html")) for c in APPS).encode("utf-8") + landing.encode("utf-8")).hexdigest()[:10]
+    write(os.path.join(docs, "sw.js"), SITE_SW % {"version": site_version, "files": json.dumps(files, indent=2)})
     write(os.path.join(docs, ".nojekyll"), "")
+    moved = os.path.join(docs, "math-plus")
+    os.makedirs(moved, exist_ok=True)
+    write(os.path.join(moved, "index.html"), MOVED_HTML)
+    write(os.path.join(moved, "sw.js"), MOVED_SW)
 
 
 if __name__ == "__main__":

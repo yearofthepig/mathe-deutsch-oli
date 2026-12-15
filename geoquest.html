@@ -1,0 +1,3827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070d1a" />
+  <title>GeoQuest · Geo-Tresor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap');
+
+    :root {
+      --bg-base: #070d1a;
+      --bg-panel: #0e172a;
+      --bg-card: #13203a;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 14% 0%, rgba(34, 211, 238, 0.13), transparent 42%),
+                  radial-gradient(circle at 88% 8%, rgba(52, 211, 153, 0.11), transparent 38%),
+                  var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Nunito', sans-serif;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    button,
+    [role="button"] {
+      touch-action: manipulation;
+      min-height: 40px;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--cyan);
+      height: 28px;
+      cursor: pointer;
+    }
+
+    @media (pointer: coarse) {
+      input[type="range"] {
+        height: 36px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        width: 28px;
+        height: 28px;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 28px;
+        height: 28px;
+      }
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    textarea {
+      font-size: 16px;
+    }
+
+    .panel-glass {
+      background: rgba(14, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+    }
+
+    .card-surface {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(8px) scale(0.95); }
+      20% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-32px) scale(1.03); }
+    }
+
+    .float-delta {
+      animation: floatUp 1.35s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes badgePop {
+      0% { opacity: 0; transform: translateX(28px) scale(0.92); }
+      15% { opacity: 1; transform: translateX(0) scale(1); }
+      85% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+    }
+
+    .badge-toast {
+      animation: badgePop 3.6s ease-in-out forwards;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+      }
+      header,
+      aside,
+      #floating-deltas,
+      #badge-toast-container,
+      #btn-close-modal,
+      .no-print {
+        display: none !important;
+      }
+      #modal-backdrop {
+        position: static !important;
+        background: #ffffff !important;
+        display: block !important;
+        padding: 0 !important;
+      }
+      #modal-card {
+        max-height: none !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: none !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating XP / Coin Popups -->
+  <div id="floating-deltas" class="fixed top-20 right-4 z-50 flex flex-col items-end gap-2 pointer-events-none" aria-live="polite"></div>
+
+  <!-- Animated Badge Toast -->
+  <div id="badge-toast-container" class="fixed bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm" aria-live="polite"></div>
+
+  <!-- Sticky HUD Header -->
+  <header class="sticky top-0 z-30 panel-glass border-b border-slate-700/70 px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 font-display font-bold text-lg flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20">
+          GQ
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="app-title" class="font-display font-bold text-base sm:text-lg tracking-tight text-white truncate">GeoQuest</h1>
+            <span id="hud-rank-badge" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">
+              Lv.1 Explorer
+            </span>
+          </div>
+          <div class="flex items-center gap-2 mt-1">
+            <div class="w-28 sm:w-40 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+              <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="hud-xp-text" class="text-xs font-mono-num text-slate-300">0 XP</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-xs sm:text-sm font-bold" title="Streak">
+          <span aria-hidden="true">🔥</span>
+          <span id="hud-streak" class="font-mono-num text-amber-300">0</span>
+        </div>
+
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-xs sm:text-sm font-bold" title="Perk Coins">
+          <span aria-hidden="true">🪙</span>
+          <span id="hud-coins" class="font-mono-num text-emerald-300">60</span>
+        </div>
+
+        <button id="btn-open-badges" type="button" aria-label="Badges" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-violet-300 transition">
+          <span aria-hidden="true">🏅</span>
+          <span id="hud-badges-count" class="font-mono-num">0</span>
+        </button>
+
+        <button id="btn-open-vault" type="button" aria-label="Reward Vault" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-extrabold transition">
+          <span aria-hidden="true">🏦</span> <span id="hud-vault-label">Vault</span>
+        </button>
+
+        <button id="btn-open-passport" type="button" aria-label="Passport" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-extrabold transition">
+          <span aria-hidden="true">🛂</span> <span id="hud-passport-label">Passport</span>
+        </button>
+
+        <div class="flex rounded-xl bg-slate-950 p-0.5 border border-slate-700" role="group" aria-label="Language toggle">
+          <button id="lang-en" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-cyan-400 text-slate-950">EN</button>
+          <button id="lang-de" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white">DE</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left Column: Skill Path + Difficulty -->
+    <aside class="lg:col-span-4 xl:col-span-3 panel-glass rounded-2xl p-3.5 sm:p-4 lg:sticky lg:top-20">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="skill-path-heading" class="font-display font-bold text-base text-cyan-300">Skill Path</h2>
+        <span id="completed-counter" class="text-xs font-mono-num px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0/14</span>
+      </div>
+
+      <div class="mb-3.5">
+        <div id="diff-label" class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Difficulty</div>
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+          <button id="diff-1" type="button" class="diff-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center">Starter</button>
+          <button id="diff-2" type="button" class="diff-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center">Challenger</button>
+          <button id="diff-3" type="button" class="diff-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center">Expert</button>
+        </div>
+        <p id="diff-desc" class="text-[11px] text-slate-400 mt-1.5"></p>
+      </div>
+
+      <nav id="topic-list" aria-label="Topics" class="space-y-4 max-h-[62vh] overflow-y-auto custom-scroll pr-1"></nav>
+    </aside>
+
+    <!-- Right Column: Topic Workspace & Tabs -->
+    <section class="lg:col-span-8 xl:col-span-9 space-y-4 min-w-0">
+      <div class="panel-glass rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap mb-1">
+              <span id="topic-tier-pill" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Beginner</span>
+              <span id="vocab-bridge-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/30">
+                Vocab Bridge: —
+              </span>
+            </div>
+            <h2 id="topic-title" class="font-display font-bold text-xl sm:text-2xl text-white">Topic Title</h2>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-open-fieldguide" type="button" class="px-3 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/40 text-violet-200 text-xs font-extrabold transition">
+              📘 <span id="fieldguide-btn-label">Field Guide (EN/DE)</span>
+            </button>
+            <span id="topic-mastery-badge" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">
+              In Progress
+            </span>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-3.5" role="tablist">
+          <button id="tab-visual" type="button" role="tab" aria-selected="true" class="mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-cyan-400 text-slate-950">
+            1. Real-World Visual
+          </button>
+          <button id="tab-mastery" type="button" role="tab" aria-selected="false" class="mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-slate-900 text-slate-300 hover:text-white border border-slate-700">
+            2. Mastery Check
+          </button>
+          <button id="tab-boss" type="button" role="tab" aria-selected="false" class="mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-slate-900 text-slate-300 hover:text-white border border-slate-700">
+            3. Boss Round
+          </button>
+          <button id="tab-game" type="button" role="tab" aria-selected="false" class="mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 border border-emerald-400/40">
+            🧭 Explorer Expedition
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: REAL-WORLD VISUAL -->
+      <div id="panel-visual" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2 card-surface rounded-2xl p-4 sm:p-5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 mb-1.5" id="story-label">Real-Life Story</div>
+            <p id="topic-story" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+            <div id="topic-safety" class="mt-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200 hidden"></div>
+          </div>
+
+          <div class="card-surface rounded-2xl p-4 sm:p-5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-2" id="uses-label">Where you will use this</div>
+            <ul id="topic-uses" class="space-y-2 text-xs sm:text-sm text-slate-200 list-disc pl-4"></ul>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="lab-heading" class="font-display font-bold text-lg text-white">Interactive Lab</h3>
+              <span id="map-disclaimer" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 border border-amber-400/30 hidden"></span>
+            </div>
+            <span id="lab-live-readout" class="text-xs font-mono-num px-3 py-1 rounded-full bg-slate-900 text-cyan-300 border border-cyan-500/30"></span>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+            <div id="lab-controls" class="xl:col-span-5 space-y-3 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800"></div>
+            <div class="xl:col-span-7 bg-slate-950/90 p-3 rounded-xl border border-slate-800 flex items-center justify-center min-h-[290px]">
+              <canvas id="topic-canvas" width="560" height="310" class="w-full max-w-[560px] h-auto rounded-lg cursor-crosshair"></canvas>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+            <p id="lab-tip" class="text-xs sm:text-sm text-slate-300"></p>
+            <button id="btn-go-mastery" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-sm shadow hover:brightness-105 transition">
+              Start Mastery Check →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MASTERY CHECK -->
+      <div id="panel-mastery" class="card-surface rounded-2xl p-4 sm:p-5 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h3 id="mastery-title" class="font-display font-bold text-xl text-white">Mastery Check</h3>
+            <p id="mastery-subtitle" class="text-xs sm:text-sm text-slate-400"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="mastery-progress-pill" class="text-xs font-mono-num px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-cyan-300">Q 1 / 3</span>
+            <button id="btn-new-mastery" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-slate-200 transition">
+              New Set
+            </button>
+          </div>
+        </div>
+        <div id="mastery-body" class="mt-4"></div>
+      </div>
+
+      <!-- TAB 3: BOSS ROUND -->
+      <div id="panel-boss" class="card-surface rounded-2xl p-4 sm:p-5 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h3 id="boss-title" class="font-display font-bold text-xl text-rose-300">Boss Round</h3>
+            <p id="boss-subtitle" class="text-xs sm:text-sm text-slate-400"></p>
+          </div>
+          <div id="boss-hearts" class="flex items-center gap-1 text-lg" aria-label="Hearts">❤️❤️❤️</div>
+        </div>
+        <div id="boss-body" class="mt-4"></div>
+      </div>
+
+      <!-- TAB 4: EXPLORER EXPEDITION / ENTDECKER-EXPEDITION -->
+      <div id="panel-game" class="card-surface rounded-2xl p-4 sm:p-5 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="game-title" class="font-display font-bold text-xl text-emerald-300">Explorer Expedition</h3>
+              <span id="game-map-note" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 border border-amber-400/30"></span>
+            </div>
+            <p id="game-subtitle" class="text-xs sm:text-sm text-slate-400"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="game-stop-pill" class="text-xs font-mono-num px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-emerald-300">Stop 1 / 5</span>
+            <span id="game-score-pill" class="text-xs font-mono-num px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200">Score: 0</span>
+          </div>
+        </div>
+        <div id="game-body" class="mt-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL BACKDROP -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div id="modal-card" class="panel-glass w-full max-w-2xl rounded-2xl p-5 sm:p-6 border border-slate-700 max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <h2 id="modal-title" class="font-display font-bold text-xl text-white">Modal</h2>
+        <button id="btn-close-modal" type="button" aria-label="Close modal" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold text-sm">✕</button>
+      </div>
+      <div id="modal-content" class="mt-4"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. SHARED PROGRESS CONTRACT & EXACT REWARD VAULT DEFINITIONS
+      // =========================================================================
+      const STORAGE_KEY = "edu_explorer_profile_v1";
+      const PARENT_PIN = "1234";
+
+      const EXACT_REWARDS = [
+        {
+          id: "extra_30_screen",
+          icon: "🎮",
+          en: "+30 Min Story / Game / Screen Time",
+          de: "+30 Min. Geschichte / Spiel / Bildschirmzeit",
+          descEn: "Enjoy 30 extra minutes of story, game, or screen time.",
+          descDe: "Genieße 30 zusätzliche Minuten Geschichte, Spiel oder Bildschirmzeit.",
+          cost: 120,
+          monthlyCap: 4,
+          streakReq: 0
+        },
+        {
+          id: "mom_massage",
+          icon: "💆",
+          en: "+1 Relaxing Massage from Mom (10 Min)",
+          de: "+1 Entspannungs-Massage von Mama (10 Min.)",
+          descEn: "Claim a calm 10-minute shoulder or back massage.",
+          descDe: "Hole dir eine ruhige 10-Minuten-Schulter- oder Rückenmassage.",
+          cost: 240,
+          monthlyCap: 3,
+          streakReq: 3
+        },
+        {
+          id: "dinner_pick",
+          icon: "🍕",
+          en: "Chef's Choice: Pick Family Dinner",
+          de: "Chefkoch-Wahl: Familien-Abendessen aussuchen",
+          descEn: "Choose the menu for a family dinner night.",
+          descDe: "Bestimme das Gericht für einen gemeinsamen Familienabend.",
+          cost: 350,
+          monthlyCap: 2,
+          streakReq: 4
+        },
+        {
+          id: "movie_month",
+          icon: "🎬",
+          en: "+1 Movie Pick for the Month",
+          de: "+1 Film-Wahl für den Monat",
+          descEn: "Pick a family-friendly movie this month.",
+          descDe: "Wähle in diesem Monat einen Film für den Familienabend aus.",
+          cost: 550,
+          monthlyCap: 1,
+          streakReq: 5
+        }
+      ];
+
+      const DEFAULT_PROFILE = {
+        xp: 0,
+        level: 1,
+        streak: 0,
+        badges: [],
+        completedLessons: [],
+        perkCoins: 60,
+        totalAttempts: 0,
+        correctAttempts: 0,
+        visitedNodes: [],
+        bossesDefeated: [],
+        rewards: EXACT_REWARDS.map((r) => Object.assign({}, r)),
+        vouchers: []
+      };
+
+      const LEVEL_THRESHOLDS = [
+        { level: 1, minXp: 0, nextXp: 250, en: "Explorer", de: "Entdecker" },
+        { level: 2, minXp: 250, nextXp: 600, en: "Investigator", de: "Forscher" },
+        { level: 3, minXp: 600, nextXp: 1200, en: "Specialist", de: "Spezialist" },
+        { level: 4, minXp: 1200, nextXp: 1200, en: "Master", de: "Meister" }
+      ];
+
+      const BADGE_DEFS = [
+        { id: "first_exp", icon: "🚀", en: "First Experiment", de: "Erstes Experiment", descEn: "Move your first interactive slider.", descDe: "Bewege deinen ersten Regler im Labor." },
+        { id: "bilingual_brain", icon: "🌐", en: "Bilingual Brain", de: "Zweisprachig fit", descEn: "Switch between EN and DE during a session.", descDe: "Wechsle während einer Sitzung zwischen EN und DE." },
+        { id: "streak_master", icon: "🔥", en: "Streak Master", de: "Serien-Meister", descEn: "Reach a streak of 4 in a row.", descDe: "Erreiche eine Serie von 4 richtigen Antworten." },
+        { id: "subject_explorer", icon: "🧭", en: "Subject Explorer", de: "Fach-Entdecker", descEn: "Complete your first Mastery Check.", descDe: "Schließe deinen ersten Wissens-Check ab." },
+        { id: "perfectionist", icon: "💎", en: "Perfectionist", de: "Perfektionist", descEn: "Finish a Mastery Check with 0 mistakes.", descDe: "Beende einen Wissens-Check ohne Fehler." },
+        { id: "vault_redeemer", icon: "🎟️", en: "Vault Redeemer", de: "Tresor-Einlöser", descEn: "Claim a voucher in the Family Reward Vault.", descDe: "Hole dir einen Gutschein im Familien-Tresor." },
+        { id: "boss_slayer", icon: "🏆", en: "Boss Slayer", de: "Boss-Bezwinger", descEn: "Defeat a topic Boss Round.", descDe: "Besiege eine Boss-Runde." },
+        { id: "geo_navigator", icon: "🗺️", en: "Geo Navigator", de: "Geo-Navigator", descEn: "Complete Compass, Scale, or Latitude & Longitude.", descDe: "Schließe Kompass, Maßstab oder Gradnetz ab." },
+        { id: "geo_climate_expert", icon: "🌡️", en: "Climate Expert", de: "Klima-Experte", descEn: "Complete Seasons, Climate, or Resources.", descDe: "Schließe Jahreszeiten, Klima oder Ressourcen ab." },
+        { id: "geo_globetrotter", icon: "🌍", en: "Globetrotter", de: "Weltenbummler", descEn: "Complete Continents, Germany, Europe, or score 120+ in Expedition.", descDe: "Schließe Kontinente, Deutschland, Europa ab oder hole 120+ Pkt. in der Expedition." }
+      ];
+
+      function computeLevelFromXp(xp) {
+        if (xp >= 1200) return 4;
+        if (xp >= 600) return 3;
+        if (xp >= 250) return 2;
+        return 1;
+      }
+
+      function hasExactRewardFields(arr) {
+        return (
+          Array.isArray(arr) &&
+          arr.length > 0 &&
+          arr.every(
+            (item) =>
+              item &&
+              typeof item === "object" &&
+              typeof item.id === "string" &&
+              typeof item.en === "string" &&
+              typeof item.de === "string" &&
+              typeof item.cost === "number" &&
+              typeof item.monthlyCap === "number" &&
+              typeof item.streakReq === "number"
+          )
+        );
+      }
+
+      function safeReadProfile() {
+        let saved = {};
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              saved = parsed;
+            }
+          }
+        } catch (_) {
+          saved = {};
+        }
+
+        const merged = Object.assign({}, DEFAULT_PROFILE, saved);
+        merged.badges = Array.isArray(merged.badges) ? merged.badges.slice() : [];
+        merged.completedLessons = Array.isArray(merged.completedLessons) ? merged.completedLessons.slice() : [];
+        merged.visitedNodes = Array.isArray(merged.visitedNodes) ? merged.visitedNodes.slice() : [];
+        merged.bossesDefeated = Array.isArray(merged.bossesDefeated) ? merged.bossesDefeated.slice() : [];
+        merged.vouchers = Array.isArray(merged.vouchers) ? merged.vouchers.slice() : [];
+
+        if (hasExactRewardFields(saved.rewards)) {
+          merged.rewards = saved.rewards.map((r) => Object.assign({}, r));
+        } else {
+          merged.rewards = EXACT_REWARDS.map((r) => Object.assign({}, r));
+        }
+
+        merged.xp = Number.isFinite(Number(merged.xp)) ? Math.max(0, Number(merged.xp)) : 0;
+        merged.streak = Number.isFinite(Number(merged.streak)) ? Math.max(0, Math.floor(Number(merged.streak))) : 0;
+        merged.perkCoins = Number.isFinite(Number(merged.perkCoins)) ? Math.max(0, Math.round(Number(merged.perkCoins))) : 60;
+        merged.totalAttempts = Number.isFinite(Number(merged.totalAttempts)) ? Math.max(0, Math.floor(Number(merged.totalAttempts))) : 0;
+        merged.correctAttempts = Number.isFinite(Number(merged.correctAttempts)) ? Math.max(0, Math.floor(Number(merged.correctAttempts))) : 0;
+        merged.level = computeLevelFromXp(merged.xp);
+        return merged;
+      }
+
+      let profile = safeReadProfile();
+
+      function saveProfile() {
+        profile.level = computeLevelFromXp(profile.xp);
+        try {
+          const existingRaw = localStorage.getItem(STORAGE_KEY);
+          let existingObj = {};
+          if (existingRaw) {
+            const parsed = JSON.parse(existingRaw);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              existingObj = parsed;
+            }
+          }
+          const toSave = Object.assign({}, existingObj, profile);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        } catch (_) {
+          // Sandboxed frame fallback
+        }
+      }
+
+      // =========================================================================
+      // 2. EXPLICIT NUMBER FORMATTERS (EN vs DE) & BILINGUAL UI
+      // =========================================================================
+      function fmtEn(num, decimals = null) {
+        if (!Number.isFinite(num)) return String(num);
+        const rounded = decimals !== null ? Number(num.toFixed(decimals)) : Math.round(num * 1000) / 1000;
+        const sign = rounded < 0 ? "-" : "";
+        const absVal = Math.abs(rounded);
+        const parts = String(absVal).split(".");
+        const intFormatted = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return parts.length > 1 ? `${sign}${intFormatted}.${parts[1]}` : `${sign}${intFormatted}`;
+      }
+
+      function fmtDe(num, decimals = null) {
+        if (!Number.isFinite(num)) return String(num);
+        const rounded = decimals !== null ? Number(num.toFixed(decimals)) : Math.round(num * 1000) / 1000;
+        const sign = rounded < 0 ? "-" : "";
+        const absVal = Math.abs(rounded);
+        const parts = String(absVal).split(".");
+        const intFormatted = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        return parts.length > 1 ? `${sign}${intFormatted},${parts[1]}` : `${sign}${intFormatted}`;
+      }
+
+      function fmtUi(num, decimals = null) {
+        return lang === "de" ? fmtDe(num, decimals) : fmtEn(num, decimals);
+      }
+
+      const I18N = {
+        en: {
+          appTitle: "GeoQuest",
+          skillPath: "Skill Path",
+          difficulty: "Difficulty",
+          diff1: "Starter",
+          diff2: "Challenger",
+          diff3: "Expert",
+          diffDesc1: "1.0× XP · Easy, easy, medium set",
+          diffDesc2: "1.5× XP · Easy, medium, hard set",
+          diffDesc3: "2.0× XP · Medium, hard, hard + multi-step",
+          tierBeginner: "Beginner (Ages 9–10)",
+          tierIntermediate: "Intermediate (Ages 10–12)",
+          tierAdvanced: "Advanced (Ages 12–13)",
+          vocabBridge: "Vocab Bridge",
+          mastered: "Mastered ✓",
+          inProgress: "In Progress",
+          fieldGuideBtn: "Field Guide (EN/DE)",
+          fieldGuideTitle: "Bilingual Field Guide & Answer Key (EN / DE)",
+          filterAll: "All",
+          filterBeginner: "Beginner",
+          filterIntermediate: "Intermediate",
+          filterAdvanced: "Advanced",
+          printBtn: "Print Summary",
+          tabVisual: "1. Real-World Visual",
+          tabMastery: "2. Mastery Check",
+          tabBoss: "3. Boss Round",
+          tabGame: "🧭 Explorer Expedition",
+          storyLabel: "Real-Life Story",
+          usesLabel: "Where you will use this",
+          labHeading: "Interactive Lab",
+          mapSimplified: "Simplified / Schematic map",
+          startMastery: "Start Mastery Check →",
+          masteryTitle: "Mastery Check",
+          masterySub: "Hints do not cost coins up front, but lower a question's payout to 80%.",
+          newSet: "New Set",
+          hintBtn: "💡 Hint",
+          checkBtn: "Check Answer",
+          nextBtn: "Next Question →",
+          bossTitle: "Boss Round · 3 Hearts",
+          bossSub: "4 Expert questions! No hints in Boss Rounds. Losing 3 hearts ends the battle.",
+          bossLocked: "Complete this topic's Mastery Check first to unlock the Boss Round.",
+          bossWon: "Boss Defeated! Victory granted.",
+          bossLost: "Out of hearts! Resetting for another try.",
+          retryBoss: "Play Boss Round Again",
+          gameTitle: "Explorer Expedition",
+          gameSub: "Click the map to plot your waypoint and answer each clue across 5 stops.",
+          vaultTitle: "Family Reward Vault",
+          passportTitle: "Explorer Passport & Study Summary",
+          badgesTitle: "Earned Badges",
+          redeemBtn: "Claim Voucher",
+          copyCode: "Copy Passport Code",
+          importCode: "Restore from Code",
+          copiedMsg: "Passport code copied!",
+          multiStepTag: "Multi-Step Challenge"
+        },
+        de: {
+          appTitle: "Geo-Tresor",
+          skillPath: "Lernpfad",
+          difficulty: "Schwierigkeit",
+          diff1: "Einsteiger",
+          diff2: "Fortgeschritten",
+          diff3: "Profi",
+          diffDesc1: "1,0× XP · Leicht, leicht, mittel",
+          diffDesc2: "1,5× XP · Leicht, mittel, schwer",
+          diffDesc3: "2,0× XP · Mittel, schwer, schwer + Mehrschritt",
+          tierBeginner: "Anfänger (9–10 J.)",
+          tierIntermediate: "Mittelstufe (10–12 J.)",
+          tierAdvanced: "Fortgeschrittene (12–13 J.)",
+          vocabBridge: "Wörter-Brücke",
+          mastered: "Gemeistert ✓",
+          inProgress: "Offen",
+          fieldGuideBtn: "Feldhandbuch (EN/DE)",
+          fieldGuideTitle: "Zweisprachiges Feldhandbuch & Lösungsheft (EN / DE)",
+          filterAll: "Alle",
+          filterBeginner: "Anfänger",
+          filterIntermediate: "Mittelstufe",
+          filterAdvanced: "Fortgeschrittene",
+          printBtn: "Übersicht drucken",
+          tabVisual: "1. Alltags-Beispiel",
+          tabMastery: "2. Wissens-Check",
+          tabBoss: "3. Boss-Runde",
+          tabGame: "🧭 Entdecker-Expedition",
+          storyLabel: "Alltagsgeschichte",
+          usesLabel: "Hier brauchst du das im Alltag",
+          labHeading: "Interaktives Labor",
+          mapSimplified: "Vereinfachte / schematische Karte",
+          startMastery: "Wissens-Check starten →",
+          masteryTitle: "Wissens-Check",
+          masterySub: "Tipps kosten vorab keine Münzen, senken aber die Auszahlung dieser Frage auf 80 %.",
+          newSet: "Neue Aufgaben",
+          hintBtn: "💡 Tipp",
+          checkBtn: "Antwort prüfen",
+          nextBtn: "Nächste Frage →",
+          bossTitle: "Boss-Runde · 3 Herzen",
+          bossSub: "4 Profi-Fragen! Keine Tipps in der Boss-Runde. Bei 0 Herzen ist Schluss.",
+          bossLocked: "Schließe zuerst den Wissens-Check dieses Themas ab, um die Boss-Runde freizuschalten.",
+          bossWon: "Boss besiegt! Belohnung erhalten.",
+          bossLost: "Keine Herzen mehr! Starte die Runde neu.",
+          retryBoss: "Boss-Runde erneut starten",
+          gameTitle: "Entdecker-Expedition",
+          gameSub: "Klicke auf die Karte, um deinen Wegpunkt zu setzen, und löse alle 5 Stationen.",
+          vaultTitle: "Familien-Belohnungstresor",
+          passportTitle: "Entdecker-Reisepass & Lernübersicht",
+          badgesTitle: "Abzeichen",
+          redeemBtn: "Gutschein holen",
+          copyCode: "Code kopieren",
+          importCode: "Code wiederherstellen",
+          copiedMsg: "Reisepass-Code kopiert!",
+          multiStepTag: "Mehrschritt-Aufgabe"
+        }
+      };
+
+      let lang = "en";
+      let difficulty = 1; // 1, 2, 3
+      let currentTopicId = "geo_continents";
+      let currentTab = "visual";
+      let fieldGuideFilter = "all"; // "all" | "beginner" | "intermediate" | "advanced"
+
+      function t(key) {
+        return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+      }
+
+      // =========================================================================
+      // 3. RANDOM, NUMBER PARSING & ANSWER MATCHING ENGINE
+      // =========================================================================
+      function randInt(min, max) {
+        const lo = Math.ceil(min);
+        const hi = Math.floor(max);
+        return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+      }
+
+      function pickOne(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function shuffle(arr) {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [out[i], out[j]] = [out[j], out[i]];
+        }
+        return out;
+      }
+
+      function parseNumericAnswer(raw) {
+        if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+        if (typeof raw !== "string") return NaN;
+        let s = raw.trim();
+        if (!s) return NaN;
+        s = s.replace(/\u2212/g, "-").replace(/−/g, "-").replace(/\s+/g, "");
+        s = s.replace(/(km|m|cm|mm|°c|°f|°|%|mio|million|millionen)$/i, "");
+        if (!s) return NaN;
+
+        if (/^-?\d+\/-?\d+$/.test(s)) {
+          const [n, d] = s.split("/").map(Number);
+          return d === 0 ? NaN : n / d;
+        }
+
+        if (s.includes(",") && s.includes(".")) {
+          if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
+            s = s.replace(/\./g, "").replace(",", ".");
+          } else {
+            s = s.replace(/,/g, "");
+          }
+        } else if (s.includes(",")) {
+          if (/^-?\d{1,3}(,\d{3})+$/.test(s)) {
+            s = s.replace(/,/g, "");
+          } else {
+            s = s.replace(",", ".");
+          }
+        } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+          s = s.replace(/\./g, "");
+        }
+
+        const val = Number(s);
+        return Number.isFinite(val) ? val : NaN;
+      }
+
+      function normalizeText(str) {
+        return String(str || "")
+          .toLowerCase()
+          .replace(/\u2212/g, "-")
+          .replace(/ä/g, "ae")
+          .replace(/ö/g, "oe")
+          .replace(/ü/g, "ue")
+          .replace(/ß/g, "ss")
+          .replace(/[.,!?;:'"()°/]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function checkAnswer(userInput, question) {
+        const trimmed = String(userInput || "").trim();
+        if (!trimmed) return false;
+        const accepts = Array.isArray(question.accept) ? question.accept : [];
+        const tol = typeof question.tolerance === "number" ? question.tolerance : 1e-6;
+        const numUser = parseNumericAnswer(trimmed);
+        const normUser = normalizeText(trimmed);
+
+        for (let i = 0; i < accepts.length; i++) {
+          const acc = accepts[i];
+          if (typeof acc === "number") {
+            if (!Number.isNaN(numUser) && Math.abs(numUser - acc) <= tol) return true;
+          } else {
+            const accStr = String(acc);
+            const numAcc = parseNumericAnswer(accStr);
+            if (!Number.isNaN(numUser) && !Number.isNaN(numAcc)) {
+              if (Math.abs(numUser - numAcc) <= tol) return true;
+            }
+            const normAcc = normalizeText(accStr);
+            if (normUser && normAcc && normUser === normAcc) return true;
+          }
+        }
+        return false;
+      }
+
+      // =========================================================================
+      // 4. GAMIFICATION, POPUPS, BADGES & PASSPORT
+      // =========================================================================
+      function showDeltaPopup(text, colorClass = "text-cyan-300") {
+        const host = document.getElementById("floating-deltas");
+        if (!host) return;
+        const el = document.createElement("div");
+        el.className = `float-delta px-3 py-1.5 rounded-xl bg-slate-900/95 border border-slate-700 font-mono-num font-extrabold text-sm shadow-lg ${colorClass}`;
+        el.textContent = text;
+        host.appendChild(el);
+        setTimeout(() => el.remove(), 1400);
+      }
+
+      function awardBadge(badgeId) {
+        if (!badgeId || profile.badges.includes(badgeId)) return;
+        profile.badges.push(badgeId);
+        saveProfile();
+        const def = BADGE_DEFS.find((b) => b.id === badgeId);
+        if (!def) return;
+        const container = document.getElementById("badge-toast-container");
+        if (!container) return;
+
+        const toast = document.createElement("div");
+        toast.className = "badge-toast p-3.5 rounded-2xl bg-slate-900 border-2 border-amber-400/70 shadow-2xl flex items-center gap-3";
+
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "text-2xl";
+        iconSpan.textContent = def.icon;
+
+        const wrap = document.createElement("div");
+        const titleEl = document.createElement("div");
+        titleEl.className = "font-display font-bold text-sm text-amber-300";
+        titleEl.textContent = (lang === "de" ? "Neues Abzeichen: " : "Badge Unlocked: ") + (lang === "de" ? def.de : def.en);
+
+        const descEl = document.createElement("div");
+        descEl.className = "text-xs text-slate-300";
+        descEl.textContent = lang === "de" ? def.descDe : def.descEn;
+
+        wrap.appendChild(titleEl);
+        wrap.appendChild(descEl);
+        toast.appendChild(iconSpan);
+        toast.appendChild(wrap);
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 3700);
+        updateHud();
+      }
+
+      function evaluateGeographyBadges() {
+        if (profile.streak >= 4) awardBadge("streak_master");
+
+        const navTopics = ["geo_compass", "geo_scale", "geo_latlong"];
+        if (navTopics.some((id) => profile.completedLessons.includes(id))) {
+          awardBadge("geo_navigator");
+        }
+
+        const climTopics = ["geo_seasons", "geo_climate", "geo_resources"];
+        if (climTopics.some((id) => profile.completedLessons.includes(id))) {
+          awardBadge("geo_climate_expert");
+        }
+
+        const globeTopics = ["geo_continents", "geo_germany", "geo_europe"];
+        if (globeTopics.some((id) => profile.completedLessons.includes(id)) || expeditionState.score >= 120) {
+          awardBadge("geo_globetrotter");
+        }
+      }
+
+      function getDiffMultiplier() {
+        return difficulty === 1 ? 1 : difficulty === 2 ? 1.5 : 2;
+      }
+
+      function calcQuestionCoins(hintUsed = false) {
+        const acc = profile.totalAttempts > 0 ? profile.correctAttempts / profile.totalAttempts : 1;
+        const accuracyBonus = acc >= 0.9 ? 0.3 : acc >= 0.75 ? 0.15 : 0;
+        const streakBonus = Math.min(0.6, profile.streak * 0.1);
+        const diffCoinFactor = difficulty === 1 ? 1 : difficulty === 2 ? 1.25 : 1.5;
+        const multiplier = (1 + streakBonus + accuracyBonus) * diffCoinFactor;
+        const rawCoins = Math.max(5, Math.round(20 * multiplier));
+        return hintUsed ? Math.max(1, Math.round(rawCoins * 0.8)) : rawCoins;
+      }
+
+      function grantXpAndCoins(xpGain, coinGain) {
+        const prevLevel = profile.level;
+        profile.xp = Math.max(0, profile.xp + Math.round(xpGain));
+        profile.perkCoins = Math.max(0, profile.perkCoins + Math.round(coinGain));
+        profile.level = computeLevelFromXp(profile.xp);
+        saveProfile();
+
+        if (xpGain > 0) showDeltaPopup(`+${fmtUi(Math.round(xpGain))} XP`, "text-cyan-300");
+        if (coinGain > 0) showDeltaPopup(`+${Math.round(coinGain)} 🪙`, "text-emerald-300");
+        if (profile.level > prevLevel) {
+          showDeltaPopup(lang === "de" ? `Level ${profile.level}!` : `Level ${profile.level}!`, "text-amber-300");
+        }
+        updateHud();
+      }
+
+      function updateHud() {
+        const lvlObj = LEVEL_THRESHOLDS.find((l) => l.level === profile.level) || LEVEL_THRESHOLDS[0];
+        const rankName = lang === "de" ? lvlObj.de : lvlObj.en;
+        document.getElementById("app-title").textContent = t("appTitle");
+        document.getElementById("fieldguide-btn-label").textContent = t("fieldGuideBtn");
+        document.getElementById("hud-rank-badge").textContent = `Lv.${profile.level} ${rankName}`;
+
+        let pct = 100;
+        if (profile.level < 4) {
+          const span = Math.max(1, lvlObj.nextXp - lvlObj.minXp);
+          pct = Math.max(0, Math.min(100, Math.round(((profile.xp - lvlObj.minXp) / span) * 100)));
+        }
+        document.getElementById("hud-xp-bar").style.width = pct + "%";
+        document.getElementById("hud-xp-text").textContent = `${fmtUi(profile.xp)} XP`;
+        document.getElementById("hud-streak").textContent = String(profile.streak);
+        document.getElementById("hud-coins").textContent = String(profile.perkCoins);
+        document.getElementById("hud-badges-count").textContent = `${BADGE_DEFS.filter((b) => profile.badges.includes(b.id)).length}/${BADGE_DEFS.length}`;
+        document.getElementById("hud-vault-label").textContent = lang === "de" ? "Tresor" : "Vault";
+        document.getElementById("hud-passport-label").textContent = lang === "de" ? "Reisepass" : "Passport";
+        document.getElementById("completed-counter").textContent = `${TOPICS.filter((tp) => profile.completedLessons.includes(tp.id)).length}/${TOPICS.length}`;
+
+        document.getElementById("lang-en").className =
+          "px-2.5 py-1 rounded-lg text-xs font-extrabold transition " +
+          (lang === "en" ? "bg-cyan-400 text-slate-950" : "text-slate-300 hover:text-white");
+        document.getElementById("lang-de").className =
+          "px-2.5 py-1 rounded-lg text-xs font-extrabold transition " +
+          (lang === "de" ? "bg-cyan-400 text-slate-950" : "text-slate-300 hover:text-white");
+      }
+
+      // =========================================================================
+      // 5. 14 GEOGRAPHY TOPICS (geo_*) WITH BILINGUAL FORMATTERS & VISUALS
+      // =========================================================================
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawSchematicWorldBackdrop(ctx, w, h) {
+        ctx.fillStyle = "#081426";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+        ctx.lineWidth = 1;
+        for (let x = 40; x < w; x += 60) {
+          ctx.beginPath();
+          ctx.moveTo(x, 16);
+          ctx.lineTo(x, h - 16);
+          ctx.stroke();
+        }
+        for (let y = 40; y < h; y += 50) {
+          ctx.beginPath();
+          ctx.moveTo(16, y);
+          ctx.lineTo(w - 16, y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(16, h / 2);
+        ctx.lineTo(w - 16, h / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const CONTINENTS_DATA = [
+        { en: "Africa", de: "Afrika", x: 280, y: 165, w: 68, h: 82, oceanEn: "Indian Ocean", oceanDe: "Indischer Ozean" },
+        { en: "Europe", de: "Europa", x: 282, y: 92, w: 58, h: 42, oceanEn: "Atlantic Ocean", oceanDe: "Atlantischer Ozean" },
+        { en: "Asia", de: "Asien", x: 350, y: 88, w: 120, h: 78, oceanEn: "Pacific Ocean", oceanDe: "Pazifischer Ozean" },
+        { en: "North America", de: "Nordamerika", x: 96, y: 88, w: 96, h: 68, oceanEn: "Pacific Ocean", oceanDe: "Pazifischer Ozean" },
+        { en: "South America", de: "Südamerika", x: 152, y: 174, w: 56, h: 86, oceanEn: "Atlantic Ocean", oceanDe: "Atlantischer Ozean" },
+        { en: "Australia", de: "Australien", x: 416, y: 204, w: 62, h: 42, oceanEn: "Indian Ocean", oceanDe: "Indischer Ozean" }
+      ];
+
+
+      // ---- Helpers for bilingual questions: choices are {en, de} so buttons follow the UI language ----
+      function mcq(en, de, right, wrongs, hintEn, hintDe, extraAccept) {
+        const opts = shuffle([right].concat(shuffle(wrongs).slice(0, 2)));
+        return {
+          en, de,
+          accept: [right.en, right.de].concat(right.alt || [], extraAccept || []),
+          choices: opts.map((o) => ({ en: o.en, de: o.de })),
+          unit: "", hintEn, hintDe
+        };
+      }
+      function typed(en, de, accept, hintEn, hintDe, unit, tolerance) {
+        const q = { en, de, accept, unit: unit || "", hintEn, hintDe };
+        if (typeof tolerance === "number") q.tolerance = tolerance;
+        return q;
+      }
+      const W7 = [
+        { en: "Europe", de: "Europa" },
+        { en: "Asia", de: "Asien" },
+        { en: "Africa", de: "Afrika" },
+        { en: "North America", de: "Nordamerika" },
+        { en: "South America", de: "Südamerika" },
+        { en: "Australia/Oceania", de: "Australien/Ozeanien", alt: ["Australia", "Oceania", "Australien", "Ozeanien", "Australia Oceania", "Australien Ozeanien"] },
+        { en: "Antarctica", de: "Antarktika", alt: ["Antarktis"] }
+      ];
+      const wc = (name) => W7.find((c) => c.en === name);
+      const COUNTRY_CONT = [
+        { en: "Germany", de: "Deutschland", c: "Europe" }, { en: "Brazil", de: "Brasilien", c: "South America" },
+        { en: "Egypt", de: "Ägypten", c: "Africa" }, { en: "Japan", de: "Japan", c: "Asia" },
+        { en: "Canada", de: "Kanada", c: "North America" }, { en: "Kenya", de: "Kenia", c: "Africa" },
+        { en: "India", de: "Indien", c: "Asia" }, { en: "Argentina", de: "Argentinien", c: "South America" },
+        { en: "Mexico", de: "Mexiko", c: "North America" }, { en: "New Zealand", de: "Neuseeland", c: "Australia/Oceania" },
+        { en: "Italy", de: "Italien", c: "Europe" }, { en: "China", de: "China", c: "Asia" }
+      ];
+      const OCEANS = {
+        pacific: { en: "Pacific Ocean", de: "Pazifischer Ozean", alt: ["Pacific", "Pazifik", "Stiller Ozean"] },
+        atlantic: { en: "Atlantic Ocean", de: "Atlantischer Ozean", alt: ["Atlantic", "Atlantik"] },
+        indian: { en: "Indian Ocean", de: "Indischer Ozean", alt: ["Indian", "Indik"] },
+        arctic: { en: "Arctic Ocean", de: "Arktischer Ozean", alt: ["Arctic", "Nordpolarmeer", "Arktis"] },
+        southern: { en: "Southern Ocean", de: "Südlicher Ozean", alt: ["Southern", "Südpolarmeer"] }
+      };
+      const DIRS = [
+        { en: "North", de: "Norden", alt: ["N", "Nord"] },
+        { en: "East", de: "Osten", alt: ["E", "O", "Ost"] },
+        { en: "South", de: "Süden", alt: ["S", "Süd"] },
+        { en: "West", de: "Westen", alt: ["W"] }
+      ];
+      const DIRS8 = [
+        { en: "North", de: "Norden" }, { en: "North-East", de: "Nordosten", alt: ["Northeast", "NE", "NO", "Nordost"] },
+        { en: "East", de: "Osten" }, { en: "South-East", de: "Südosten", alt: ["Southeast", "SE", "SO", "Südost"] },
+        { en: "South", de: "Süden" }, { en: "South-West", de: "Südwesten", alt: ["Southwest", "SW", "Südwest"] },
+        { en: "West", de: "Westen" }, { en: "North-West", de: "Nordwesten", alt: ["Northwest", "NW", "Nordwest"] }
+      ];
+      const STATES = [
+        { en: "Baden-Württemberg", de: "Baden-Württemberg", capEn: "Stuttgart", capDe: "Stuttgart" },
+        { en: "Bavaria", de: "Bayern", capEn: "Munich", capDe: "München", alt: ["Muenchen"] },
+        { en: "Brandenburg", de: "Brandenburg", capEn: "Potsdam", capDe: "Potsdam" },
+        { en: "Hesse", de: "Hessen", capEn: "Wiesbaden", capDe: "Wiesbaden" },
+        { en: "Mecklenburg-Western Pomerania", de: "Mecklenburg-Vorpommern", capEn: "Schwerin", capDe: "Schwerin" },
+        { en: "Lower Saxony", de: "Niedersachsen", capEn: "Hanover", capDe: "Hannover" },
+        { en: "North Rhine-Westphalia", de: "Nordrhein-Westfalen", capEn: "Düsseldorf", capDe: "Düsseldorf", alt: ["Duesseldorf", "Dusseldorf"] },
+        { en: "Rhineland-Palatinate", de: "Rheinland-Pfalz", capEn: "Mainz", capDe: "Mainz" },
+        { en: "Saarland", de: "Saarland", deOf: "des Saarlandes", capEn: "Saarbrücken", capDe: "Saarbrücken", alt: ["Saarbruecken"] },
+        { en: "Saxony", de: "Sachsen", capEn: "Dresden", capDe: "Dresden" },
+        { en: "Saxony-Anhalt", de: "Sachsen-Anhalt", capEn: "Magdeburg", capDe: "Magdeburg" },
+        { en: "Schleswig-Holstein", de: "Schleswig-Holstein", capEn: "Kiel", capDe: "Kiel" },
+        { en: "Thuringia", de: "Thüringen", capEn: "Erfurt", capDe: "Erfurt" }
+      ];
+      const DE_RIVERS = [
+        { en: "Rhine", de: "Rhein", cities: ["Cologne (Köln)", "Düsseldorf", "Bonn"], citiesDe: ["Köln", "Düsseldorf", "Bonn"], sea: "North Sea", seaDe: "Nordsee" },
+        { en: "Elbe", de: "Elbe", cities: ["Dresden", "Magdeburg", "Hamburg"], citiesDe: ["Dresden", "Magdeburg", "Hamburg"], sea: "North Sea", seaDe: "Nordsee" },
+        { en: "Danube", de: "Donau", cities: ["Ulm", "Regensburg", "Passau"], citiesDe: ["Ulm", "Regensburg", "Passau"], sea: "Black Sea", seaDe: "Schwarzes Meer" },
+        { en: "Main", de: "Main", cities: ["Frankfurt", "Würzburg"], citiesDe: ["Frankfurt", "Würzburg"], sea: "", seaDe: "" },
+        { en: "Spree", de: "Spree", cities: ["Berlin"], citiesDe: ["Berlin"], sea: "", seaDe: "" },
+        { en: "Isar", de: "Isar", cities: ["Munich (München)"], citiesDe: ["München"], sea: "", seaDe: "" },
+        { en: "Weser", de: "Weser", cities: ["Bremen"], citiesDe: ["Bremen"], sea: "North Sea", seaDe: "Nordsee" }
+      ];
+      const EU_CAPS = [
+        { en: "France", de: "Frankreich", capEn: "Paris", capDe: "Paris", eu: true },
+        { en: "Italy", de: "Italien", capEn: "Rome", capDe: "Rom", eu: true },
+        { en: "Spain", de: "Spanien", capEn: "Madrid", capDe: "Madrid", eu: true },
+        { en: "Poland", de: "Polen", capEn: "Warsaw", capDe: "Warschau", eu: true },
+        { en: "Austria", de: "Österreich", capEn: "Vienna", capDe: "Wien", eu: true },
+        { en: "the Netherlands", de: "die Niederlande", deOf: "der Niederlande", capEn: "Amsterdam", capDe: "Amsterdam", eu: true },
+        { en: "Belgium", de: "Belgien", capEn: "Brussels", capDe: "Brüssel", eu: true, alt: ["Bruessel"] },
+        { en: "Denmark", de: "Dänemark", capEn: "Copenhagen", capDe: "Kopenhagen", eu: true },
+        { en: "Sweden", de: "Schweden", capEn: "Stockholm", capDe: "Stockholm", eu: true },
+        { en: "Portugal", de: "Portugal", capEn: "Lisbon", capDe: "Lissabon", eu: true },
+        { en: "Greece", de: "Griechenland", capEn: "Athens", capDe: "Athen", eu: true },
+        { en: "Czechia", de: "Tschechien", capEn: "Prague", capDe: "Prag", eu: true },
+        { en: "Hungary", de: "Ungarn", capEn: "Budapest", capDe: "Budapest", eu: true },
+        { en: "Ireland", de: "Irland", capEn: "Dublin", capDe: "Dublin", eu: true },
+        { en: "Finland", de: "Finnland", capEn: "Helsinki", capDe: "Helsinki", eu: true },
+        { en: "Norway", de: "Norwegen", capEn: "Oslo", capDe: "Oslo", eu: false },
+        { en: "Switzerland", de: "die Schweiz", deOf: "der Schweiz", capEn: "Bern", capDe: "Bern", eu: false },
+        { en: "the United Kingdom", de: "das Vereinigte Königreich", deOf: "des Vereinigten Königreichs", capEn: "London", capDe: "London", eu: false }
+      ];
+      const capOf = (c) => ({ en: c.capEn, de: c.capDe, alt: c.alt || [] });
+      const cap1 = (str) => str.charAt(0).toUpperCase() + str.slice(1);
+
+      const TOPICS = [
+        // --- BEGINNER (Ages 9-10) ---
+        {
+          id: "geo_continents",
+          tier: "beginner",
+          isSimplifiedMap: true,
+          vocabEn: "Continents & Oceans",
+          vocabDe: "Kontinente & Ozeane",
+          titleEn: "Continents and Oceans",
+          titleDe: "Kontinente und Ozeane",
+          storyEn: "Your pen friend sends a postcard from a sunny coast and asks which continent and ocean lie nearby. Earth has seven continents (including Antarctica) and five oceans.",
+          storyDe: "Dein Brieffreund schickt eine Karte von einer Küste und fragt nach Kontinent und Ozean. Die Erde hat sieben Kontinente (inklusive Antarktika) und fünf Ozeane.",
+          usesEn: [
+            "Locating countries mentioned in news or travel stories",
+            "Understanding ocean currents and shipping routes",
+            "Building a clear mental map of the world"
+          ],
+          usesDe: [
+            "Länder aus Nachrichten oder Reiseberichten einordnen",
+            "Meeresströmungen und Schifffahrtswege verstehen",
+            "Ein klares Weltbild im Kopf aufbauen"
+          ],
+          tipEn: "Select a hotspot index slider to inspect simplified continent blocks and nearby oceans.",
+          tipDe: "Wähle mit dem Regler ein Kontinent-Feld aus, um Kontinent und Ozean zu prüfen.",
+          guideEn: "7 continents (including Antarctica) & 5 oceans; Asia is largest by area.",
+          guideDe: "7 Kontinente (inkl. Antarktika) & 5 Ozeane; Asien ist flächenmäßig am größten.",
+          defaults: { spot: 1 },
+          controls: [
+            { key: "spot", labelEn: "Map Hotspot (1–6)", labelDe: "Kartenpunkt (1–6)", min: 1, max: 6, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            drawSchematicWorldBackdrop(ctx, w, h);
+            const idx = Math.max(0, Math.min(CONTINENTS_DATA.length - 1, s.spot - 1));
+            CONTINENTS_DATA.forEach((c, i) => {
+              const active = i === idx;
+              ctx.fillStyle = active ? "#34d399" : "#334155";
+              ctx.strokeStyle = active ? "#fef08a" : "#64748b";
+              ctx.lineWidth = active ? 2.5 : 1;
+              roundRect(ctx, c.x, c.y, c.w, c.h, 8);
+              ctx.fill();
+              ctx.stroke();
+            });
+            const sel = CONTINENTS_DATA[idx];
+            const cname = lang === "de" ? sel.de : sel.en;
+            const oname = lang === "de" ? sel.oceanDe : sel.oceanEn;
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 15px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`${cname} · ${oname}`, 24, 30);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const c = pickOne(COUNTRY_CONT), right = wc(c.c);
+              return mcq(`On which continent is ${c.en}?`, `Auf welchem Kontinent liegt ${c.de}?`, right, W7.filter((x) => x !== right),
+                `Picture the world map: where is ${c.en}?`, `Stell dir die Weltkarte vor: Wo liegt ${c.de}?`);
+            }
+            if (diff === 2) {
+              const facts = [
+                { en: "Which is the largest continent (about 44.6 million km²)?", de: "Welcher ist der größte Kontinent (ca. 44,6 Mio. km²)?", r: wc("Asia"), pool: W7, hEn: "It reaches from the Ural Mountains to the Pacific.", hDe: "Er reicht vom Ural bis zum Pazifik." },
+                { en: "Which continent is almost completely covered by ice?", de: "Welcher Kontinent ist fast ganz von Eis bedeckt?", r: wc("Antarctica"), pool: W7, hEn: "It is around the South Pole.", hDe: "Er liegt rund um den Südpol." },
+                { en: "On which continent is the Sahara, the largest hot desert?", de: "Auf welchem Kontinent liegt die Sahara, die größte heiße Wüste?", r: wc("Africa"), pool: W7, hEn: "It is south of the Mediterranean Sea.", hDe: "Er liegt südlich des Mittelmeers." },
+                { en: "On which continent is the Amazon rainforest?", de: "Auf welchem Kontinent liegt der Amazonas-Regenwald?", r: wc("South America"), pool: W7, hEn: "Brazil is there.", hDe: "Dort liegt Brasilien." },
+                { en: "Which is the largest ocean?", de: "Welcher ist der größte Ozean?", r: OCEANS.pacific, pool: Object.values(OCEANS), hEn: "It lies between Asia and America.", hDe: "Er liegt zwischen Asien und Amerika." },
+                { en: "Which ocean lies between Europe and North America?", de: "Welcher Ozean liegt zwischen Europa und Nordamerika?", r: OCEANS.atlantic, pool: Object.values(OCEANS), hEn: "Ships from Hamburg to New York cross it.", hDe: "Schiffe von Hamburg nach New York überqueren ihn." },
+                { en: "Which ocean lies between Africa and Australia?", de: "Welcher Ozean liegt zwischen Afrika und Australien?", r: OCEANS.indian, pool: Object.values(OCEANS), hEn: "It is named after a large country in Asia.", hDe: "Er ist nach einem großen Land in Asien benannt." }
+              ];
+              const f = pickOne(facts);
+              return mcq(f.en, f.de, f.r, f.pool.filter((x) => x !== f.r), f.hEn, f.hDe);
+            }
+            const tq = [
+              typed("How many continents are there?", "Wie viele Kontinente gibt es?", [7], "Count: Europe, Asia, Africa, North America, South America, Australia/Oceania, Antarctica.", "Zähle: Europa, Asien, Afrika, Nordamerika, Südamerika, Australien/Ozeanien, Antarktika."),
+              typed("How many oceans are there?", "Wie viele Ozeane gibt es?", [5], "Pacific, Atlantic, Indian, Arctic and Southern Ocean.", "Pazifik, Atlantik, Indischer, Arktischer und Südlicher Ozean."),
+              typed("Type the name of the largest ocean.", "Schreibe den Namen des größten Ozeans.", [OCEANS.pacific.en, OCEANS.pacific.de].concat(OCEANS.pacific.alt), "It lies between Asia and America.", "Er liegt zwischen Asien und Amerika."),
+              typed("Type the name of the ocean between Europe and North America.", "Schreibe den Namen des Ozeans zwischen Europa und Nordamerika.", [OCEANS.atlantic.en, OCEANS.atlantic.de].concat(OCEANS.atlantic.alt), "Ships from Hamburg to New York cross it.", "Schiffe von Hamburg nach New York überqueren ihn."),
+              typed("Type the name of the continent around the South Pole.", "Schreibe den Namen des Kontinents am Südpol.", ["Antarctica", "Antarktika", "Antarktis"], "It is almost completely covered by ice.", "Er ist fast ganz von Eis bedeckt.")
+            ];
+            return pickOne(tq);
+          }
+        },
+
+        {
+          id: "geo_compass",
+          tier: "beginner",
+          isSimplifiedMap: true,
+          vocabEn: "Cardinal Directions · Compass Rose",
+          vocabDe: "Himmelsrichtungen · Windrose",
+          titleEn: "Compass Directions and Map Symbols",
+          titleDe: "Himmelsrichtungen & Kartensymbole",
+          storyEn: "On a school hike, North points toward the top of standard maps. Turning 90° clockwise from North takes you to East, then South, then West.",
+          storyDe: "Auf einer Wanderung zeigt Norden auf normalen Karten nach oben. Eine Drehung um 90° im Uhrzeigersinn führt von Nord nach Ost, Süd und West.",
+          usesEn: [
+            "Finding your way on hiking trails and park maps",
+            "Describing where a playground, river, or station sits",
+            "Reading legends and map symbols accurately"
+          ],
+          usesDe: [
+            "Auf Wanderwegen und Parkplänen die Richtung halten",
+            "Beschreiben, wo Schule, Bahnhof oder Fluss liegen",
+            "Legenden und Symbole auf Karten richtig deuten"
+          ],
+          tipEn: "Rotate the heading slider (0° = North, 90° = East, 180° = South, 270° = West).",
+          tipDe: "Drehe den Winkel-Regler (0° = Nord, 90° = Ost, 180° = Süd, 270° = West).",
+          guideEn: "Clockwise from North (0°): East (90°), South (180°), West (270°).",
+          guideDe: "Im Uhrzeigersinn ab Nord (0°): Ost (90°), Süd (180°), West (270°).",
+          defaults: { deg: 90 },
+          controls: [
+            { key: "deg", labelEn: "Compass Bearing (°)", labelDe: "Kompasswinkel (°)", min: 0, max: 360, step: 45 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const cx = 165;
+            const cy = 155;
+            const r = 86;
+
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "800 14px 'JetBrains Mono', monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("N", cx, cy - r - 10);
+            ctx.fillText(lang === "de" ? "O" : "E", cx + r + 14, cy + 5);
+            ctx.fillText("S", cx, cy + r + 20);
+            ctx.fillText("W", cx - r - 14, cy + 5);
+
+            const rad = ((s.deg - 90) * Math.PI) / 180;
+            const px = cx + Math.cos(rad) * (r - 12);
+            const py = cy + Math.sin(rad) * (r - 12);
+
+            ctx.strokeStyle = "#fbbf24";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+
+            ctx.fillStyle = "#13203a";
+            roundRect(ctx, 310, 48, 210, 210, 12);
+            ctx.fill();
+            ctx.fillStyle = "#34d399";
+            ctx.font = "700 13px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("▲ = " + (lang === "de" ? "Berg" : "Peak"), 330, 92);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillText("≈ = " + (lang === "de" ? "Fluss" : "River"), 330, 132);
+            ctx.fillStyle = "#fbbf24";
+            ctx.fillText("■ = " + (lang === "de" ? "Ort" : "Town"), 330, 172);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const turn = pickOne([90, 180, 270]), right = DIRS[turn / 90];
+              return mcq(`You face North and turn ${turn}° clockwise. Which direction do you face now?`,
+                `Du schaust nach Norden und drehst dich um ${turn}° im Uhrzeigersinn. Wohin schaust du jetzt?`,
+                right, DIRS.filter((x) => x !== right),
+                "Clockwise from North: 90° East, 180° South, 270° West.", "Im Uhrzeigersinn ab Norden: 90° Osten, 180° Süden, 270° Westen.");
+            }
+            if (diff === 2) {
+              if (Math.random() < 0.5) {
+                const i = randInt(0, 3), right = DIRS8[i * 2 + 1];
+                const a = DIRS8[i * 2], b = DIRS8[(i * 2 + 2) % 8];
+                return mcq(`Which direction lies exactly halfway between ${a.en} and ${b.en}?`,
+                  `Welche Richtung liegt genau zwischen ${a.de} und ${b.de}?`,
+                  right, DIRS8.filter((x, k) => k % 2 === 1 && x !== right),
+                  "Put the two names together, North or South first.", "Setze beide Namen zusammen, Nord oder Süd zuerst.");
+              }
+              const start = randInt(0, 3), left = Math.random() < 0.5, right = DIRS[(start + (left ? 3 : 1)) % 4];
+              return mcq(`You walk ${DIRS[start].en}. You turn 90° to the ${left ? "left" : "right"}. Which direction do you face now?`,
+                `Du gehst nach ${DIRS[start].de}. Du drehst dich um 90° nach ${left ? "links" : "rechts"}. Wohin schaust du jetzt?`,
+                right, DIRS.filter((x) => x !== right),
+                "Right = clockwise (N → E → S → W), left = the other way.", "Rechts = im Uhrzeigersinn (N → O → S → W), links = andersherum.");
+            }
+            const start = randInt(0, 3), t1 = pickOne([90, 180, 270]), t2 = pickOne([90, 180]);
+            const end = DIRS[(start + t1 / 90 + 4 - t2 / 90) % 4];
+            return typed(`On a hike you face ${DIRS[start].en}. You turn ${t1}° clockwise, then ${t2}° anticlockwise. Which direction do you face now?`,
+              `Auf einer Wanderung schaust du nach ${DIRS[start].de}. Du drehst dich um ${t1}° im Uhrzeigersinn und dann um ${t2}° gegen den Uhrzeigersinn. Wohin schaust du jetzt?`,
+              [end.en, end.de].concat(end.alt),
+              `Each 90° is one step on N → E → S → W. Go ${t1 / 90} step(s) forward, then ${t2 / 90} back.`,
+              `Jede 90° sind ein Schritt auf N → O → S → W. Gehe ${t1 / 90} Schritt(e) vor und dann ${t2 / 90} zurück.`);
+          }
+        },
+
+        {
+          id: "geo_scale",
+          tier: "beginner",
+          isSimplifiedMap: true,
+          vocabEn: "Map Scale · Distance",
+          vocabDe: "Maßstab · Entfernung",
+          titleEn: "Map Scale and Measuring Distance",
+          titleDe: "Maßstab und Strecke messen",
+          storyEn: "If 1 cm on a map equals 5 km in real life, then 4 cm on the map is a 20 km bike ride.",
+          storyDe: "Stehen 1 cm auf der Karte für 5 km in Wirklichkeit, dann sind 4 cm auf der Karte eine 20 km lange Radtour.",
+          usesEn: [
+            "Estimating real walking or cycling distances from a map",
+            "Checking whether a trip fits before afternoon dark",
+            "Understanding scale bars on tourist or school maps"
+          ],
+          usesDe: [
+            "Echte Wander- oder Radstrecken aus der Karte berechnen",
+            "Prüfen, ob eine Tour zeitlich gut passt",
+            "Maßstabsleisten auf Karten sicher nutzen"
+          ],
+          tipEn: "Drag map centimeters and km per cm to see real distance update.",
+          tipDe: "Schiebe Karten-Zentimeter und km pro cm, um die echte Strecke zu sehen.",
+          guideEn: "Real distance = map cm × km per cm; map cm = real km ÷ scale.",
+          guideDe: "Echte Strecke = cm auf Karte · km pro cm; Karten-cm = echte km : Maßstab.",
+          defaults: { cmOnMap: 4, kmPerCm: 5 },
+          controls: [
+            { key: "cmOnMap", labelEn: "Map Distance (cm)", labelDe: "Kartenstrecke (cm)", min: 1, max: 12, step: 1 },
+            { key: "kmPerCm", labelEn: "Scale (km per 1 cm)", labelDe: "Maßstab (km pro 1 cm)", min: 2, max: 20, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const realKm = s.cmOnMap * s.kmPerCm;
+            ctx.fillStyle = "#13203a";
+            roundRect(ctx, 28, 36, w - 56, 120, 12);
+            ctx.fill();
+
+            const barW = Math.min(w - 100, s.cmOnMap * 36);
+            ctx.strokeStyle = "#22d3ee";
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(50, 96);
+            ctx.lineTo(50 + barW, 96);
+            ctx.stroke();
+
+            ctx.fillStyle = "#34d399";
+            ctx.font = "800 18px 'JetBrains Mono', monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(
+              (lang === "de" ? "Echte Strecke: " : "Real Distance: ") + `${fmtUi(realKm)} km`,
+              28,
+              202
+            );
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const cm = randInt(2, 8);
+              const scale = pickOne([2, 5, 10]);
+              return {
+                en: `Scale is 1 cm = ${fmtEn(scale)} km. A path measures ${fmtEn(cm)} cm on the map. Real distance in km?`,
+                de: `Maßstab: 1 cm = ${fmtDe(scale)} km. Ein Weg misst ${fmtDe(cm)} cm auf der Karte. Echte Strecke in km?`,
+                accept: [cm * scale],
+                unit: "km",
+                hintEn: `Multiply ${fmtEn(cm)} × ${fmtEn(scale)}.`,
+                hintDe: `Multipliziere ${fmtDe(cm)} · ${fmtDe(scale)}.`
+              };
+            }
+            if (diff === 2) {
+              const scale = pickOne([4, 5, 10]);
+              const realKm = randInt(3, 9) * scale;
+              return {
+                en: `At 1 cm = ${fmtEn(scale)} km, how many cm on the map represent ${fmtEn(realKm)} km?`,
+                de: `Bei 1 cm = ${fmtDe(scale)} km: Wie viele cm auf der Karte entsprechen ${fmtDe(realKm)} km?`,
+                accept: [realKm / scale],
+                unit: "cm",
+                hintEn: `Divide ${fmtEn(realKm)} by ${fmtEn(scale)}.`,
+                hintDe: `Teile ${fmtDe(realKm)} durch ${fmtDe(scale)}.`
+              };
+            }
+            const cm = randInt(3, 7);
+            const scale = pickOne([5, 10]);
+            const returnFactor = 2;
+            const ans = cm * scale * returnFactor;
+            return {
+              en: `Scale is 1 cm = ${fmtEn(scale)} km. A route is ${fmtEn(cm)} cm out and back (round trip). Total km?`,
+              de: `Maßstab 1 cm = ${fmtDe(scale)} km. Hin- und Rückweg sind zusammen doppelt so lang wie ${fmtDe(cm)} cm. Gesamt-km?`,
+              accept: [ans],
+              unit: "km",
+              hintEn: `One way is ${cm * scale} km; round trip is ${ans} km.`,
+              hintDe: `Ein Weg sind ${cm * scale} km; hin und zurück sind ${ans} km.`
+            };
+          }
+        },
+
+        {
+          id: "geo_germany",
+          tier: "beginner",
+          isSimplifiedMap: true,
+          vocabEn: "Bundesländer · Major Rivers",
+          vocabDe: "Bundesländer · Große Flüsse",
+          titleEn: "Germany: Bundesländer, Capitals & Big Rivers",
+          titleDe: "Deutschland: Bundesländer, Hauptstädte & Flüsse",
+          storyEn: "Germany has 16 Bundesländer (states). Major rivers like the Rhine, Elbe and Danube shape transport, cities, and landscapes across the country.",
+          storyDe: "Deutschland hat 16 Bundesländer. Große Flüsse wie Rhein, Elbe und Donau prägen Städte, Verkehr und Landschaft.",
+          usesEn: [
+            "Naming state capitals like Munich (Bavaria) or Hamburg",
+            "Tracing rivers such as the Rhein, Elbe, or Donau",
+            "Understanding regional geography in school and travel"
+          ],
+          usesDe: [
+            "Landeshauptstädte wie München (Bayern) oder Hamburg kennen",
+            "Flüsse wie Rhein, Elbe oder Donau einordnen",
+            "Regionen in Schule und Urlaub sicher verorten"
+          ],
+          tipEn: "Pick a landmark slider (1 = Rhein, 2 = Elbe, 3 = Donau) on the simplified map.",
+          tipDe: "Wähle mit dem Regler 1 = Rhein, 2 = Elbe oder 3 = Donau auf der schematischen Karte.",
+          guideEn: "16 Bundesländer; major rivers include the Rhine, Elbe and Danube; Munich is Bavaria's capital.",
+          guideDe: "16 Bundesländer; wichtige Flüsse sind Rhein, Elbe und Donau; München ist Hauptstadt von Bayern.",
+          defaults: { riverIdx: 1 },
+          controls: [
+            { key: "riverIdx", labelEn: "River Highlight (1–3)", labelDe: "Fluss-Auswahl (1–3)", min: 1, max: 3, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = "#1e293b";
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(190, 42);
+            ctx.lineTo(270, 56);
+            ctx.lineTo(295, 135);
+            ctx.lineTo(275, 245);
+            ctx.lineTo(175, 240);
+            ctx.lineTo(135, 155);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = s.riverIdx === 1 ? "#34d399" : "#38bdf8";
+            ctx.lineWidth = s.riverIdx === 1 ? 4 : 2;
+            ctx.beginPath();
+            ctx.moveTo(165, 225);
+            ctx.lineTo(160, 120);
+            ctx.stroke();
+
+            ctx.strokeStyle = s.riverIdx === 2 ? "#34d399" : "#38bdf8";
+            ctx.lineWidth = s.riverIdx === 2 ? 4 : 2;
+            ctx.beginPath();
+            ctx.moveTo(265, 165);
+            ctx.lineTo(210, 62);
+            ctx.stroke();
+
+            ctx.strokeStyle = s.riverIdx === 3 ? "#34d399" : "#38bdf8";
+            ctx.lineWidth = s.riverIdx === 3 ? 4 : 2;
+            ctx.beginPath();
+            ctx.moveTo(185, 200);
+            ctx.lineTo(275, 212);
+            ctx.stroke();
+
+            const names = ["Rhein", "Elbe", "Donau"];
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 16px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(names[s.riverIdx - 1] || "Rhein", 330, 110);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const st = pickOne(STATES), right = capOf(st);
+              return mcq(`What is the capital of the federal state ${st.en}?`, `Wie heißt die Landeshauptstadt ${st.deOf || "von " + st.de}?`,
+                right, STATES.filter((x) => x !== st).map(capOf),
+                "Look at the Germany map in the learn screen.", "Schau dir die Deutschlandkarte im Lernbereich an.");
+            }
+            if (diff === 2) {
+              const r = pickOne(DE_RIVERS), k = randInt(0, r.cities.length - 1);
+              const right = { en: r.en, de: r.de };
+              return mcq(`Which river flows through ${r.cities[k]}?`, `Welcher Fluss fließt durch ${r.citiesDe[k]}?`,
+                right, DE_RIVERS.filter((x) => x !== r).map((x) => ({ en: x.en, de: x.de })),
+                "Big rivers: Rhine (west), Elbe (east), Danube (south).", "Große Flüsse: Rhein (Westen), Elbe (Osten), Donau (Süden).");
+            }
+            const tq = [
+              () => typed("How many federal states (Bundesländer) does Germany have?", "Wie viele Bundesländer hat Deutschland?", [16], "Including the city states Berlin, Hamburg and Bremen.", "Mit den Stadtstaaten Berlin, Hamburg und Bremen."),
+              () => typed("What is the name of Germany's highest mountain (2,962 m)?", "Wie heißt der höchste Berg Deutschlands (2962 m)?", ["Zugspitze"], "It is in the Alps in Bavaria.", "Er liegt in den Alpen in Bayern."),
+              () => typed("How many countries border Germany?", "An wie viele Länder grenzt Deutschland?", [9], "Denmark, Poland, Czechia, Austria, Switzerland, France, Luxembourg, Belgium, the Netherlands.", "Dänemark, Polen, Tschechien, Österreich, Schweiz, Frankreich, Luxemburg, Belgien, Niederlande."),
+              () => { const st = pickOne(STATES); return typed(`Type the capital of ${st.en}.`, `Schreibe die Landeshauptstadt ${st.deOf || "von " + st.de}.`, [st.capEn, st.capDe].concat(st.alt || []), `It starts with "${st.capDe.charAt(0)}".`, `Sie beginnt mit „${st.capDe.charAt(0)}“.`); },
+              () => { const r = pickOne(DE_RIVERS.filter((x) => x.sea)); return typed(`Into which sea does the ${r.en} flow?`, `In welches Meer mündet die ${r.de === "Rhein" ? "der Rhein" : r.de}?`.replace("die der Rhein", "der Rhein"), [r.sea, r.seaDe], r.en === "Danube" ? "It flows east, all the way to Romania." : "It flows north.", r.en === "Danube" ? "Sie fließt nach Osten bis nach Rumänien." : "Er fließt nach Norden."); }
+            ];
+            return pickOne(tq)();
+          }
+        },
+
+        {
+          id: "geo_landforms",
+          tier: "beginner",
+          isSimplifiedMap: false,
+          vocabEn: "Landforms · Valley & Peak",
+          vocabDe: "Landformen · Tal & Gipfel",
+          titleEn: "Landforms: Mountains, Valleys, Rivers & Coasts",
+          titleDe: "Landformen: Berge, Täler, Flüsse & Küsten",
+          storyEn: "Hiking from a sandy coast up into a mountain valley shows how elevation changes: rivers carve valleys and flow down toward seas or lakes.",
+          storyDe: "Vom Strand bis ins Gebirgstal verändert sich die Höhe: Flüsse graben Täler und fließen bergab Richtung Meer oder See.",
+          usesEn: [
+            "Reading relief colors on physical maps",
+            "Predicting which way a river flows from high to low ground",
+            "Describing hiking terrain safely"
+          ],
+          usesDe: [
+            "Höhenfarben auf physischen Karten richtig lesen",
+            "Fließrichtung von Flüssen von hoch nach tief erkennen",
+            "Wanderstrecken und Gelände genau beschreiben"
+          ],
+          tipEn: "Tilt the cross-section slider to inspect mountain peak, valley, and coast.",
+          tipDe: "Schiebe den Profil-Regler, um Gipfel, Tal und Küste zu vergleichen.",
+          guideEn: "Rivers flow downhill; elevation difference = higher altitude − lower altitude.",
+          guideDe: "Flüsse fließen bergab; Höhenunterschied = höhere Höhe − tiefere Höhe.",
+          defaults: { elevation: 1200 },
+          controls: [
+            { key: "elevation", labelEn: "Peak Height (m)", labelDe: "Gipfelhöhe (m)", min: 300, max: 2500, step: 100 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const peakY = Math.max(45, 195 - (s.elevation / 2500) * 135);
+            ctx.fillStyle = "#334155";
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(30, 230);
+            ctx.lineTo(145, peakY);
+            ctx.lineTo(255, 205);
+            ctx.lineTo(360, 225);
+            ctx.lineTo(520, 225);
+            ctx.lineTo(520, 255);
+            ctx.lineTo(30, 255);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(34, 211, 238, 0.35)";
+            ctx.fillRect(420, 225, 100, 30);
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "700 13px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(lang === "de" ? "Gipfel" : "Peak", 122, peakY - 8);
+            ctx.fillText(lang === "de" ? "Tal" : "Valley", 242, 192);
+            ctx.fillText(lang === "de" ? "Küste" : "Coast", 442, 214);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const LF = [
+                { en: "Island", de: "Insel", qEn: "Land with water all around it is called a(n)…", qDe: "Land, das ringsum von Wasser umgeben ist, heißt …" },
+                { en: "Peninsula", de: "Halbinsel", qEn: "Land with water on three sides is called a…", qDe: "Land, das an drei Seiten von Wasser umgeben ist, heißt …" },
+                { en: "Valley", de: "Tal", qEn: "Low land between hills or mountains, often with a river, is called a…", qDe: "Tiefes Land zwischen Hügeln oder Bergen, oft mit einem Fluss, heißt …" },
+                { en: "Plain", de: "Ebene", qEn: "A large, flat area of low land is called a…", qDe: "Ein großes, flaches, tief liegendes Gebiet heißt …" },
+                { en: "Plateau", de: "Hochebene", qEn: "A high, flat area of land is called a…", qDe: "Ein hoch liegendes, flaches Gebiet heißt …" }
+              ];
+              const r = pickOne(LF);
+              return mcq(r.qEn, r.qDe, r, LF.filter((x) => x !== r), "Think about where the water and the high ground are.", "Überlege, wo das Wasser und das hohe Land sind.");
+            }
+            if (diff === 2) {
+              const low = randInt(3, 9) * 100 + randInt(0, 99), high = low + randInt(8, 22) * 100;
+              return typed(`A village in a valley lies at ${fmtEn(low)} m and the mountain peak above it at ${fmtEn(high)} m. How big is the height difference in m?`,
+                `Ein Dorf im Tal liegt auf ${fmtDe(low)} m und der Gipfel darüber auf ${fmtDe(high)} m. Wie groß ist der Höhenunterschied in m?`,
+                [high - low], `${fmtEn(high)} − ${fmtEn(low)}.`, `${fmtDe(high)} − ${fmtDe(low)}.`, "m");
+            }
+            const t0 = randInt(16, 26), base = randInt(2, 6) * 100, up = randInt(1, 3) * 1000, tEnd = t0 - 6.5 * (up / 1000);
+            return typed(`On a mountain, the air gets about 6.5 °C colder for every 1,000 m you climb. In the valley at ${base} m it is ${t0} °C. About how warm is it ${fmtEn(up)} m higher up?`,
+              `Am Berg wird die Luft pro 1000 m Aufstieg um etwa 6,5 °C kälter. Im Tal auf ${base} m sind es ${t0} °C. Wie warm ist es ungefähr ${fmtDe(up)} m weiter oben?`,
+              [tEnd], `${up / 1000} × 6.5 = ${fmtEn(6.5 * up / 1000)} °C colder: ${t0} − ${fmtEn(6.5 * up / 1000)}.`, `${up / 1000} · 6,5 = ${fmtDe(6.5 * up / 1000)} °C kälter: ${t0} − ${fmtDe(6.5 * up / 1000)}.`, "°C", 0.6);
+          }
+        },
+
+        // --- INTERMEDIATE (Ages 10-12) ---
+        {
+          id: "geo_latlong",
+          tier: "intermediate",
+          isSimplifiedMap: true,
+          vocabEn: "Latitude & Longitude",
+          vocabDe: "Breitengrad & Längengrad",
+          titleEn: "Latitude and Longitude",
+          titleDe: "Breitengrad und Längengrad",
+          storyEn: "Latitude measures north or south of the Equator (0°). Longitude measures east or west of the Prime Meridian (0°).",
+          storyDe: "Der Breitengrad misst Nord oder Süd vom Äquator (0°). Der Längengrad misst Ost oder West vom Nullmeridian (0°).",
+          usesEn: [
+            "Pinpointing exact places on a world grid",
+            "Understanding tropical vs. polar latitudes",
+            "Reading coordinates in navigation and science"
+          ],
+          usesDe: [
+            "Orte auf einem Weltgitternetz genau bestimmen",
+            "Tropische und polare Breitenlagen unterscheiden",
+            "Koordinaten in Navigation und Naturkunde lesen"
+          ],
+          tipEn: "Click or drag on the grid map or move sliders to plot coordinates.",
+          tipDe: "Klicke oder ziehe auf die Gitternetzkarte oder nutze die Regler.",
+          guideEn: "Equator = 0° latitude; Prime Meridian = 0° longitude; click canvas to snap to 15° grid.",
+          guideDe: "Äquator = 0° Breite; Nullmeridian = 0° Länge; Klick ins Bild rastet auf 15°-Raster ein.",
+          defaults: { lat: 30, lon: 15 },
+          controls: [
+            { key: "lat", labelEn: "Latitude (-60 to 60)", labelDe: "Breite (-60 bis 60)", min: -60, max: 60, step: 15 },
+            { key: "lon", labelEn: "Longitude (-90 to 90)", labelDe: "Länge (-90 bis 90)", min: -90, max: 90, step: 15 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            drawSchematicWorldBackdrop(ctx, w, h);
+            const cx = w / 2;
+            const cy = h / 2;
+            const px = cx + s.lon * 2.1;
+            const py = cy - s.lat * 1.8;
+
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(px, py, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            const latLabel = s.lat >= 0 ? `${s.lat}°N` : `${Math.abs(s.lat)}°S`;
+            const lonLabel = s.lon >= 0 ? `${s.lon}°E` : `${Math.abs(s.lon)}°W`;
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 14px 'JetBrains Mono', monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(`${latLabel}, ${lonLabel}`, 24, 28);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const facts = [
+                { en: "What is the line at 0° latitude called?", de: "Wie heißt die Linie bei 0° Breite?", r: { en: "Equator", de: "Äquator", alt: ["Aequator"] }, w: [{ en: "Prime Meridian", de: "Nullmeridian" }, { en: "Tropic of Cancer", de: "Wendekreis des Krebses" }], hEn: "It goes around the middle of the Earth.", hDe: "Er läuft um die Mitte der Erde." },
+                { en: "What is the line at 0° longitude called?", de: "Wie heißt die Linie bei 0° Länge?", r: { en: "Prime Meridian", de: "Nullmeridian" }, w: [{ en: "Equator", de: "Äquator" }, { en: "Arctic Circle", de: "Nördlicher Polarkreis" }], hEn: "It runs through Greenwich in London.", hDe: "Er verläuft durch Greenwich in London." },
+                { en: "Berlin lies at about 52° N, 13° E. Is Berlin north or south of the Equator?", de: "Berlin liegt bei etwa 52° N, 13° O. Liegt Berlin nördlich oder südlich des Äquators?", r: { en: "North of the Equator", de: "Nördlich des Äquators", alt: ["north", "nördlich", "noerdlich"] }, w: [{ en: "South of the Equator", de: "Südlich des Äquators" }, { en: "Exactly on the Equator", de: "Genau auf dem Äquator" }], hEn: "N means north.", hDe: "N bedeutet Nord." }
+              ];
+              const f = pickOne(facts);
+              return mcq(f.en, f.de, f.r, f.w, f.hEn, f.hDe);
+            }
+            if (diff === 2) {
+              if (Math.random() < 0.4) return typed("What is the latitude of the North Pole in degrees?", "Welche geografische Breite hat der Nordpol in Grad?", [90, "90°N", "90 N", "90N"], "The Equator is 0°, the poles are as far away as possible.", "Der Äquator liegt bei 0°, die Pole sind am weitesten entfernt.", "°");
+              const a = randInt(1, 6) * 5, b = a + randInt(2, 8) * 5;
+              return typed(`City A lies at ${a}° N and city B at ${b}° N. How many degrees of latitude are between them?`,
+                `Stadt A liegt bei ${a}° N und Stadt B bei ${b}° N. Wie viele Breitengrade liegen dazwischen?`, [b - a], `${b} − ${a}.`, `${b} − ${a}.`, "°");
+            }
+            const lat = randInt(3, 8) * 5, lon = randInt(2, 8) * 5, move = randInt(1, lat / 5 - 1) * 5, end = lat - move;
+            return typed(`A ship is at ${lat}° N, ${lon}° W. It sails ${move}° due south. What is its new latitude (in ° N)?`,
+              `Ein Schiff ist bei ${lat}° N, ${lon}° W. Es fährt ${move}° genau nach Süden. Wie lautet seine neue Breite (in ° N)?`,
+              [end, `${end}°N`, `${end} N`, `${end}N`], `Going south makes the north latitude smaller: ${lat} − ${move}. The longitude does not change.`,
+              `Nach Süden wird die nördliche Breite kleiner: ${lat} − ${move}. Die Länge bleibt gleich.`, "° N");
+          }
+        },
+
+        {
+          id: "geo_daynight",
+          tier: "intermediate",
+          isSimplifiedMap: true,
+          vocabEn: "Earth's Rotation · Time Zones",
+          vocabDe: "Erdrotation · Zeitzonen",
+          titleEn: "Earth's Rotation, Day and Night, Time Zones",
+          titleDe: "Erdrotation, Tag & Nacht, Zeitzonen",
+          storyEn: "Earth completes one full rotation in about 24 hours. As Earth turns, daylight sweeps across longitudes and time zones shift by about 1 hour per 15°.",
+          storyDe: "Die Erde dreht sich in ca. 24 Stunden einmal um sich selbst. Deshalb wandern Tag und Nacht, und Zeitzonen ändern sich meist um 1 Stunde pro 15°.",
+          usesEn: [
+            "Checking what time it is when calling friends abroad",
+            "Planning flights or live streams across time zones",
+            "Explaining why the Sun appears to rise in the east"
+          ],
+          usesDe: [
+            "Uhrzeiten bei Anrufen oder Spielen mit Freunden im Ausland prüfen",
+            "Reisen oder Übertragungen in anderen Zeitzonen planen",
+            "Erklären, warum die Sonne im Osten aufgeht"
+          ],
+          tipEn: "Adjust the rotation slider to move the sunlit side across Earth.",
+          tipDe: "Schiebe den Rotations-Regler, um Tag- und Nachtseite zu verschieben.",
+          guideEn: "1 rotation ≈ 24 hours; standard time zones are roughly 15° apart.",
+          guideDe: "1 Drehung ≈ 24 Stunden; Zeitzonen liegen meist rund 15° auseinander.",
+          defaults: { rotDeg: 45 },
+          controls: [
+            { key: "rotDeg", labelEn: "Rotation Offset (°)", labelDe: "Drehwinkel (°)", min: 0, max: 345, step: 15 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const r = 92;
+
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            const shift = ((s.rotDeg % 360) / 360) * Math.PI * 2;
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, -Math.PI / 2 + shift, Math.PI / 2 + shift);
+            ctx.fill();
+
+            ctx.strokeStyle = "#22d3ee";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "700 13px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(lang === "de" ? "Tag / Nacht-Grenze" : "Day / Night Line", 24, 28);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              return {
+                en: `About how many hours does Earth take for one full rotation on its axis?`,
+                de: `Wie viele Stunden braucht die Erde etwa für eine volle Eigendrehung?`,
+                accept: [24],
+                unit: "h",
+                hintEn: `One full day-night cycle is about 24 hours.`,
+                hintDe: `Ein Tag dauert rund 24 Stunden.`
+              };
+            }
+            if (diff === 2) {
+              const hoursDiff = pickOne([1, 2, 3]);
+              const startHour = 10;
+              return {
+                en: `It is ${startHour}:00 in City A. City B is ${hoursDiff} hours ahead. What hour is it in City B?`,
+                de: `In Stadt A ist es 10:00 Uhr. Stadt B liegt ${hoursDiff} Stunden voraus. Welche Stunde ist es in Stadt B?`,
+                accept: [startHour + hoursDiff],
+                unit: ":00",
+                hintEn: `Add ${hoursDiff} hours to ${startHour}:00.`,
+                hintDe: `Addiere ${hoursDiff} Stunden zu 10:00 Uhr.`
+              };
+            }
+            const degStep = 15;
+            const zones = pickOne([2, 3, 4]);
+            return {
+              en: `Standard time zones span about ${degStep}° of longitude each. Across ${zones} zones, about how many degrees is that?`,
+              de: `Zeitzonen umfassen meist ca. ${degStep}° Längengrad. Über ${zones} Zeitzonen sind das rund wie viele Grad?`,
+              accept: [degStep * zones],
+              unit: "°",
+              hintEn: `Multiply ${degStep}° × ${zones}.`,
+              hintDe: `Rechne ${degStep}° · ${zones}.`
+            };
+          }
+        },
+
+        {
+          id: "geo_seasons",
+          tier: "intermediate",
+          isSimplifiedMap: false,
+          vocabEn: "Axial Tilt · Seasons",
+          vocabDe: "Erdachsenneigung · Jahreszeiten",
+          titleEn: "Tilt and Seasons",
+          titleDe: "Erdneigung und Jahreszeiten",
+          storyEn: "Seasons happen mainly because Earth's axis is tilted (about 23.5°), changing how steep sunlight hits a hemisphere and how long days last—not because Earth gets much closer to the Sun.",
+          storyDe: "Jahreszeiten entstehen vor allem durch die gekippte Erdachse (ca. 23,5°): Steileres Licht und längere Tage wärmen stärker – nicht die Entfernung zur Sonne.",
+          usesEn: [
+            "Understanding why June is warm in the north while cool in the south",
+            "Planning outdoor clothing and daylight hours",
+            "Explaining solar energy angles in summer vs. winter"
+          ],
+          usesDe: [
+            "Verstehen, warum im Juni Nord- und Südhalbkugel verschiedene Jahreszeiten haben",
+            "Tageslängen und Wetter im Jahreslauf einordnen",
+            "Sonnenwinkel im Sommer und Winter vergleichen"
+          ],
+          tipEn: "Drag the sunlight angle slider to see steep vs. shallow rays.",
+          tipDe: "Schiebe den Sonnenwinkel-Regler für steile und flache Strahlen.",
+          guideEn: "Earth's tilt is about 23.5°; opposite hemispheres have opposite seasons.",
+          guideDe: "Erdneigung ca. 23,5°; Nord- und Südhalbkugel haben entgegengesetzte Jahreszeiten.",
+          defaults: { sunAngle: 60 },
+          controls: [
+            { key: "sunAngle", labelEn: "Sun Angle (°)", labelDe: "Sonnenwinkel (°)", min: 15, max: 85, step: 5 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(40, 210, w - 80, 14);
+
+            const rad = (s.sunAngle * Math.PI) / 180;
+            const gx = 280;
+            const gy = 210;
+            const rx = gx - Math.cos(rad) * 145;
+            const ry = gy - Math.sin(rad) * 145;
+
+            ctx.strokeStyle = "#fbbf24";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(gx, gy);
+            ctx.stroke();
+
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(rx, ry, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#34d399";
+            ctx.font = "800 14px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(
+              (lang === "de" ? "Winkel: " : "Angle: ") + `${s.sunAngle}°`,
+              40,
+              40
+            );
+          },
+          makeQuestion(diff) {
+            const SEAS = [{ en: "Spring", de: "Frühling" }, { en: "Summer", de: "Sommer" }, { en: "Autumn", de: "Herbst", alt: ["Fall"] }, { en: "Winter", de: "Winter" }];
+            if (diff === 1) {
+              const i = randInt(0, 3), right = SEAS[(i + 2) % 4];
+              return mcq(`When it is ${SEAS[i].en.toLowerCase()} in Germany, which season is it in Australia?`,
+                `Wenn in Deutschland ${SEAS[i].de} ist, welche Jahreszeit ist dann in Australien?`,
+                right, SEAS.filter((x) => x !== right),
+                "The Southern Hemisphere has the opposite season.", "Auf der Südhalbkugel ist es genau umgekehrt.");
+            }
+            if (diff === 2) {
+              if (Math.random() < 0.5) {
+                return mcq("What causes the seasons on Earth?", "Wodurch entstehen die Jahreszeiten auf der Erde?",
+                  { en: "The tilt of Earth's axis", de: "Die Neigung der Erdachse", alt: ["tilt", "Neigung"] },
+                  [{ en: "Earth is closer to the Sun in summer", de: "Im Sommer ist die Erde näher an der Sonne" }, { en: "The Sun gets hotter in summer", de: "Die Sonne wird im Sommer heißer" }],
+                  "In fact Earth is closest to the Sun in early January, during our winter.", "Tatsächlich ist die Erde Anfang Januar am nächsten an der Sonne, also in unserem Winter.");
+              }
+              return mcq("In June, which half of the Earth is tilted towards the Sun?", "Welche Erdhälfte ist im Juni zur Sonne geneigt?",
+                { en: "The Northern Hemisphere", de: "Die Nordhalbkugel", alt: ["north", "Norden", "Nordhalbkugel"] },
+                [{ en: "The Southern Hemisphere", de: "Die Südhalbkugel" }, { en: "Neither, both get the same", de: "Keine, beide bekommen gleich viel" }],
+                "June is summer in Germany.", "Im Juni ist in Deutschland Sommer.");
+            }
+            if (Math.random() < 0.5) {
+              return typed("By about how many degrees is Earth's axis tilted?", "Um wie viel Grad ist die Erdachse ungefähr geneigt?", [23.5], "It is a bit less than 25°.", "Es sind etwas weniger als 25°.", "°", 0.6);
+            }
+            return typed("It is December and you want a summer holiday on the beach. Which of these is in summer: Norway or Australia? Type the country.",
+              "Es ist Dezember und du willst Sommerurlaub am Strand. Wo ist gerade Sommer: Norwegen oder Australien? Schreibe das Land.",
+              ["Australia", "Australien"], "December is summer in the Southern Hemisphere.", "Im Dezember ist auf der Südhalbkugel Sommer.");
+          }
+        },
+
+        {
+          id: "geo_climate",
+          tier: "intermediate",
+          isSimplifiedMap: false,
+          vocabEn: "Weather vs. Climate · Climate Graph",
+          vocabDe: "Wetter vs. Klima · Klimadiagramm",
+          titleEn: "Weather vs. Climate, Climate Zones & Climate Graphs",
+          titleDe: "Wetter vs. Klima, Klimazonen & Klimadiagramme",
+          storyEn: "Weather is what happens outside today (rain or sunshine), while climate is the long-term average over many years—shown in climate graphs of temperature and rainfall.",
+          storyDe: "Wetter ist der Zustand heute (Regen oder Sonne), Klima der langfristige Durchschnitt über viele Jahre – sichtbar in Temperatur- und Niederschlagsdiagrammen.",
+          usesEn: [
+            "Packing the right clothes for a holiday destination",
+            "Comparing rainy vs. dry seasons in a climate graph",
+            "Telling apart a single cold day from a climate trend"
+          ],
+          usesDe: [
+            "Reisekleidung passend zum Klima am Zielort einpacken",
+            "Trocken- und Regenmonate in Klimadiagrammen ablesen",
+            "Einzelne Wettertage von Klimadaten unterscheiden"
+          ],
+          tipEn: "Adjust monthly temperature and rain sliders to draw a sample climate bar.",
+          tipDe: "Schiebe Temperatur- und Niederschlagsregler für das Säulen- und Kurvenbild.",
+          guideEn: "Weather = short-term day conditions; Climate = long-term average.",
+          guideDe: "Wetter = kurzfristig vor Ort; Klima = langfristiger Durchschnitt.",
+          defaults: { tempC: 18, rainMm: 65 },
+          controls: [
+            { key: "tempC", labelEn: "Mean Temp (°C)", labelDe: "Mitteltemp. (°C)", min: -5, max: 35, step: 1 },
+            { key: "rainMm", labelEn: "Rainfall (mm)", labelDe: "Niederschlag (mm)", min: 10, max: 200, step: 10 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const barH = (s.rainMm / 200) * 140;
+            ctx.fillStyle = "#38bdf8";
+            roundRect(ctx, 110, 210 - barH, 60, barH, 6);
+            ctx.fill();
+
+            const tY = 210 - ((s.tempC + 10) / 50) * 150;
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(310, tY, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "700 13px 'JetBrains Mono', monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(`${fmtUi(s.rainMm)} mm`, 140, 234);
+            ctx.fillText(`${fmtUi(s.tempC)} °C`, 310, 234);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const items = [
+                { en: "It is raining in Hamburg right now.", de: "In Hamburg regnet es gerade.", r: "w" },
+                { en: "Tomorrow will be windy and cool.", de: "Morgen wird es windig und kühl.", r: "w" },
+                { en: "There was a thunderstorm last night.", de: "Letzte Nacht gab es ein Gewitter.", r: "w" },
+                { en: "Summers in Spain are usually hot and dry.", de: "Die Sommer in Spanien sind meistens heiß und trocken.", r: "c" },
+                { en: "The Sahara gets very little rain every year.", de: "In der Sahara fällt jedes Jahr sehr wenig Regen.", r: "c" },
+                { en: "Winters in Norway are long and cold.", de: "Die Winter in Norwegen sind lang und kalt.", r: "c" }
+              ];
+              const it = pickOne(items);
+              const WE = { en: "Weather", de: "Wetter" }, CL = { en: "Climate", de: "Klima" };
+              const q = mcq(`Is this about weather or climate? „${it.en}“`, `Geht es hier um Wetter oder Klima? „${it.de}“`, it.r === "w" ? WE : CL, [it.r === "w" ? CL : WE],
+                "Weather = what happens on one day. Climate = the usual pattern over about 30 years.", "Wetter = was an einem Tag passiert. Klima = der übliche Verlauf über etwa 30 Jahre.");
+              return q;
+            }
+            if (diff === 2) {
+              const m = [randInt(3, 9) * 10, randInt(3, 9) * 10, randInt(3, 9) * 10], sum = m[0] + m[1] + m[2];
+              const mm = sum % 3 === 0 ? m : [m[0], m[1], m[2] + (3 - (sum % 3))];
+              const total = mm[0] + mm[1] + mm[2];
+              return typed(`A climate chart shows ${mm[0]} mm, ${mm[1]} mm and ${mm[2]} mm of rain in three summer months. What is the mean monthly rainfall in mm?`,
+                `Ein Klimadiagramm zeigt ${mm[0]} mm, ${mm[1]} mm und ${mm[2]} mm Regen in drei Sommermonaten. Wie groß ist der mittlere Monatsniederschlag in mm?`,
+                [total / 3], `Add them (${total}) and divide by 3.`, `Addiere (${total}) und teile durch 3.`, "mm");
+            }
+            const t = [randInt(-2, 4), randInt(8, 14), randInt(16, 22), randInt(6, 12)];
+            const f = (v) => (v < 0 ? `−${Math.abs(v)}` : String(v));
+            return typed(`The average temperatures of a German town are ${f(t[0])} °C in January, ${f(t[1])} °C in April, ${f(t[2])} °C in July and ${f(t[3])} °C in October. What is the difference between the warmest and the coldest of these months in °C?`,
+              `Die Durchschnittstemperaturen einer deutschen Stadt sind ${f(t[0])} °C im Januar, ${f(t[1])} °C im April, ${f(t[2])} °C im Juli und ${f(t[3])} °C im Oktober. Wie groß ist der Unterschied zwischen dem wärmsten und dem kältesten dieser Monate in °C?`,
+              [t[2] - t[0]], `Warmest (July) minus coldest (January): ${f(t[2])} − (${f(t[0])}).`, `Wärmster (Juli) minus kältester (Januar): ${f(t[2])} − (${f(t[0])}).`, "°C");
+          }
+        },
+
+        {
+          id: "geo_rivers",
+          tier: "intermediate",
+          isSimplifiedMap: false,
+          vocabEn: "Water Cycle · Erosion",
+          vocabDe: "Wasserkreislauf · Erosion",
+          titleEn: "The Water Cycle and How Rivers Shape Land",
+          titleDe: "Wasserkreislauf und wie Flüsse Landschaft formen",
+          storyEn: "Sun warms ocean water (evaporation), clouds form (condensation), rain or snow falls (precipitation), and rivers carry sediment while carving valleys.",
+          storyDe: "Sonne lässt Wasser verdunsten, Wolken entstehen, Regen oder Schnee fällt – und Flüsse transportieren Material und formen Täler.",
+          usesEn: [
+            "Understanding where rain and groundwater come from",
+            "Spotting why river bends erode on the outer bank",
+            "Learning how floods and valleys form"
+          ],
+          usesDe: [
+            "Verstehen, woher Regen und Grundwasser stammen",
+            "Erkennen, warum Flüsse an Prallhängen abtragen",
+            "Tal- und Flusslandschaften besser deuten"
+          ],
+          tipEn: "Adjust flow speed slider to see river erosion energy change.",
+          tipDe: "Schiebe den Fließgeschwindigkeits-Regler, um die Erosionskraft zu sehen.",
+          guideEn: "Evaporation → condensation → precipitation; faster flow carries more energy.",
+          guideDe: "Verdunstung → Kondensation → Niederschlag; schnellere Strömung bewegt mehr Material.",
+          defaults: { flow: 5 },
+          controls: [
+            { key: "flow", labelEn: "River Flow Speed (1–10)", labelDe: "Fließgeschwindigkeit (1–10)", min: 1, max: 10, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 4 + s.flow * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(60, 50);
+            ctx.bezierCurveTo(220, 70, 140, 180, 340, 175);
+            ctx.bezierCurveTo(440, 170, 460, 230, 510, 240);
+            ctx.stroke();
+
+            ctx.fillStyle = "#34d399";
+            ctx.font = "700 13px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(
+              (lang === "de" ? "Flusskraft: " : "Flow power: ") + `${s.flow}/10`,
+              60,
+              265
+            );
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const steps = [
+                { en: "Evaporation", de: "Verdunstung", qEn: "The Sun warms the sea and water rises into the air as invisible vapour. What is this step called?", qDe: "Die Sonne erwärmt das Meer und Wasser steigt als unsichtbarer Dampf auf. Wie heißt dieser Schritt?" },
+                { en: "Condensation", de: "Kondensation", qEn: "Water vapour cools high up and forms tiny droplets in clouds. What is this step called?", qDe: "Wasserdampf kühlt in der Höhe ab und bildet winzige Tröpfchen in Wolken. Wie heißt dieser Schritt?" },
+                { en: "Precipitation", de: "Niederschlag", qEn: "Rain, snow or hail falls from the clouds. What is this step called?", qDe: "Regen, Schnee oder Hagel fällt aus den Wolken. Wie heißt dieser Schritt?" }
+              ];
+              const s0 = pickOne(steps);
+              return mcq(s0.qEn, s0.qDe, s0, steps.filter((x) => x !== s0).concat([{ en: "Erosion", de: "Erosion" }]),
+                "The water cycle: evaporation → condensation → precipitation → collection.", "Der Wasserkreislauf: Verdunstung → Kondensation → Niederschlag → Sammlung.");
+            }
+            if (diff === 2) {
+              const parts = [
+                { en: "Source", de: "Quelle", qEn: "Where does a river begin?", qDe: "Wo beginnt ein Fluss?" },
+                { en: "Mouth", de: "Mündung", qEn: "Where does a river flow into the sea or a lake?", qDe: "Wo fließt ein Fluss ins Meer oder in einen See?" },
+                { en: "Tributary", de: "Nebenfluss", qEn: "What is a smaller river that joins a bigger river called?", qDe: "Wie heißt ein kleinerer Fluss, der in einen größeren fließt?" },
+                { en: "Delta", de: "Delta", qEn: "At its mouth a river splits into many channels and drops sand and mud. What is this area called?", qDe: "An der Mündung teilt sich ein Fluss in viele Arme und lagert Sand und Schlamm ab. Wie heißt dieses Gebiet?" }
+              ];
+              const p = pickOne(parts);
+              return mcq(p.qEn, p.qDe, p, parts.filter((x) => x !== p), "A river runs from its source to its mouth.", "Ein Fluss fließt von der Quelle bis zur Mündung.");
+            }
+            const v = randInt(2, 5), hrs = randInt(3, 8);
+            return typed(`A leaf floats on a river that flows at about ${v} km per hour. How many km does it travel in ${hrs} hours?`,
+              `Ein Blatt treibt auf einem Fluss, der etwa ${v} km pro Stunde fließt. Wie viele km legt es in ${hrs} Stunden zurück?`,
+              [v * hrs], `Distance = speed × time = ${v} × ${hrs}.`, `Strecke = Geschwindigkeit · Zeit = ${v} · ${hrs}.`, "km");
+          }
+        },
+
+        {
+          id: "geo_europe",
+          tier: "intermediate",
+          isSimplifiedMap: true,
+          vocabEn: "Europe · Capitals & EU",
+          vocabDe: "Europa · Hauptstädte & EU",
+          titleEn: "Europe: Countries, Capitals and the EU",
+          titleDe: "Europa: Länder, Hauptstädte und die EU",
+          storyEn: "Europe has many countries with distinct capitals and cultures, while the European Union (EU) is a group of 27 member countries working together.",
+          storyDe: "Europa hat viele Länder mit eigenen Hauptstädten; die Europäische Union (EU) ist ein Zusammenschluss von 27 Mitgliedstaaten.",
+          usesEn: [
+            "Matching countries with capitals on a simplified map",
+            "Understanding travel and currency in Europe",
+            "Connecting geography with world events"
+          ],
+          usesDe: [
+            "Länder und Hauptstädte auf einer schematischen Karte zuordnen",
+            "Reisen und Währungen in Europa einordnen",
+            "Geografie mit Alltag und Nachrichten verknüpfen"
+          ],
+          tipEn: "Choose a region slider (1 = West, 2 = Central, 3 = South) on the schematic Europe map.",
+          tipDe: "Wähle mit dem Regler 1 = West, 2 = Mitte oder 3 = Süd auf der schematischen Europakarte.",
+          guideEn: "EU has 27 member states; Paris = France, Rome = Italy, Berlin = Germany.",
+          guideDe: "Die EU hat 27 Mitgliedstaaten; Paris = Frankreich, Rom = Italien, Berlin = Deutschland.",
+          defaults: { region: 2 },
+          controls: [
+            { key: "region", labelEn: "Map Zone (1–3)", labelDe: "Kartenbereich (1–3)", min: 1, max: 3, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const zones = [
+              { x: 140, y: 110, labelEn: "France · Paris", labelDe: "Frankreich · Paris" },
+              { x: 235, y: 105, labelEn: "Germany · Berlin", labelDe: "Deutschland · Berlin" },
+              { x: 250, y: 175, labelEn: "Italy · Rome", labelDe: "Italien · Rom" }
+            ];
+
+            zones.forEach((z, idx) => {
+              const active = idx + 1 === s.region;
+              ctx.fillStyle = active ? "#34d399" : "#1e293b";
+              ctx.strokeStyle = active ? "#fef08a" : "#64748b";
+              ctx.lineWidth = 2;
+              roundRect(ctx, z.x, z.y, 68, 46, 8);
+              ctx.fill();
+              ctx.stroke();
+            });
+
+            const cur = zones[s.region - 1] || zones[1];
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 15px Nunito, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(lang === "de" ? cur.labelDe : cur.labelEn, 330, 125);
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const c = pickOne(EU_CAPS), right = capOf(c);
+              return mcq(`What is the capital of ${c.en}?`, `Wie heißt die Hauptstadt ${c.deOf || "von " + c.de}?`,
+                right, EU_CAPS.filter((x) => x !== c).map(capOf),
+                "Many capitals are also the biggest city of their country.", "Viele Hauptstädte sind auch die größte Stadt ihres Landes.");
+            }
+            if (diff === 2) {
+              const out = pickOne(EU_CAPS.filter((x) => !x.eu)), ins = shuffle(EU_CAPS.filter((x) => x.eu)).slice(0, 2);
+              const name = (x) => ({ en: cap1(x.en), de: cap1(x.de) });
+              return mcq("Which of these countries is NOT a member of the European Union?", "Welches dieser Länder ist KEIN Mitglied der Europäischen Union?",
+                name(out), ins.map(name),
+                "Norway, Switzerland and the United Kingdom are in Europe but not in the EU.", "Norwegen, die Schweiz und das Vereinigte Königreich liegen in Europa, sind aber nicht in der EU.");
+            }
+            const c = pickOne(EU_CAPS);
+            return typed(`Type the capital of ${c.en}.`, `Schreibe die Hauptstadt ${c.deOf || "von " + c.de}.`, [c.capEn, c.capDe].concat(c.alt || []),
+              `It starts with "${c.capEn.charAt(0)}".`, `Sie beginnt mit „${c.capDe.charAt(0)}“.`);
+          }
+        },
+
+        // --- ADVANCED (Ages 12-13) ---
+        {
+          id: "geo_tectonics",
+          tier: "advanced",
+          isSimplifiedMap: false,
+          vocabEn: "Plate Tectonics · Faults",
+          vocabDe: "Plattentektonik · Bruchzonen",
+          titleEn: "Plate Tectonics, Volcanoes and Earthquakes",
+          titleDe: "Plattentektonik, Vulkane und Erdbeben",
+          storyEn: "Earth's outer crust is broken into tectonic plates that drift a few centimeters per year. Where plates collide or slide, volcanoes and earthquakes are more common.",
+          storyDe: "Die äußere Erdhülle besteht aus tektonischen Platten, die sich wenige Zentimeter pro Jahr bewegen. An Plattengrenzen treten Vulkane und Erdbeben häufiger auf.",
+          usesEn: [
+            "Understanding why earthquake zones cluster along plate edges",
+            "Reading news reports about volcanic activity safely",
+            "Learning how mountain chains form over millions of years"
+          ],
+          usesDe: [
+            "Verstehen, warum Erdbeben oft an Plattengrenzen auftreten",
+            "Nachrichten über Vulkane besser einordnen",
+            "Nachvollziehen, wie Gebirge über lange Zeiträume entstehen"
+          ],
+          tipEn: "Slide plate speed (cm/year) to see movement over 100 years.",
+          tipDe: "Schiebe das Tempo (cm/Jahr), um die Bewegung über 100 Jahre zu sehen.",
+          guideEn: "Seismic/volcanic activity clusters near plate boundaries; 100 cm = 1 m.",
+          guideDe: "Erdbeben & Vulkane häufen sich an Plattengrenzen; 100 cm = 1 m.",
+          defaults: { speedCmYr: 4 },
+          controls: [
+            { key: "speedCmYr", labelEn: "Plate Drift (cm/year)", labelDe: "Plattenversatz (cm/Jahr)", min: 1, max: 10, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const shift = s.speedCmYr * 6;
+            ctx.fillStyle = "#22d3ee";
+            roundRect(ctx, 70 + shift * 0.4, 95, 160, 70, 10);
+            ctx.fill();
+
+            ctx.fillStyle = "#fb7185";
+            roundRect(ctx, 290 - shift * 0.4, 95, 160, 70, 10);
+            ctx.fill();
+
+            const in100YrsMeters = (s.speedCmYr * 100) / 100;
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 15px 'JetBrains Mono', monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(
+              (lang === "de" ? "In 100 Jahren: " : "In 100 years: ") + `${fmtUi(in100YrsMeters)} m`,
+              70,
+              212
+            );
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              return {
+                en: `Are earthquakes and volcanoes most common near plate boundaries or far inside stable plate centers?`,
+                de: `Treten Erdbeben und Vulkane häufiger an Plattengrenzen oder mitten auf stabilen Platten auf?`,
+                accept: ["plate boundaries", "boundaries", "plattengrenzen", "grenzen"],
+                choices: shuffle(["Plate boundaries", "Plate centers"]),
+                unit: "",
+                hintEn: `Stress builds up where plates meet: plate boundaries.`,
+                hintDe: `An Plattengrenzen entstehen Spannungen und Reibung.`
+              };
+            }
+            if (diff === 2) {
+              const rate = randInt(2, 8);
+              const years = 100;
+              return {
+                en: `A tectonic plate moves ${fmtEn(rate)} cm per year. How many cm in ${fmtEn(years)} years?`,
+                de: `Eine tektonische Platte bewegt sich ${fmtDe(rate)} cm pro Jahr. Wie viele cm in ${fmtDe(years)} Jahren?`,
+                accept: [rate * years],
+                unit: "cm",
+                hintEn: `Multiply ${fmtEn(rate)} × ${fmtEn(years)}.`,
+                hintDe: `Multipliziere ${fmtDe(rate)} · ${fmtDe(years)}.`
+              };
+            }
+            const rate = randInt(3, 7);
+            const years = 1000;
+            return {
+              en: `A plate shifts ${fmtEn(rate)} cm/year for ${fmtEn(years)} years. How many meters is that?`,
+              de: `Eine Platte wandert ${fmtDe(rate)} cm/Jahr über ${fmtDe(years)} Jahre. Wie viele Meter sind das?`,
+              accept: [rate * 10],
+              unit: "m",
+              hintEn: `${fmtEn(rate * 1000)} cm ÷ 100 = ${fmtEn(rate * 10)} m.`,
+              hintDe: `${fmtDe(rate * 1000)} cm : 100 = ${fmtDe(rate * 10)} m.`
+            };
+          }
+        },
+
+        {
+          id: "geo_population",
+          tier: "advanced",
+          isSimplifiedMap: false,
+          vocabEn: "Population Density · Urban Growth",
+          vocabDe: "Bevölkerungsdichte · Stadtwachstum",
+          titleEn: "Population, Cities and Migration",
+          titleDe: "Bevölkerung, Städte und Wanderung",
+          storyEn: "Population density compares how many people live in an area (people ÷ area in km²). Growing cities need housing, schools, and public transport.",
+          storyDe: "Die Bevölkerungsdichte zeigt, wie viele Menschen auf einer Fläche leben (Einwohner : Fläche in km²). Wachsende Städte brauchen Wohnraum, Schulen und Nahverkehr.",
+          usesEn: [
+            "Comparing busy city districts with quiet rural areas",
+            "Understanding why cities build parks and transit lines",
+            "Reading demographic charts and population tables"
+          ],
+          usesDe: [
+            "Dicht besiedelte Städte mit ländlichen Räumen vergleichen",
+            "Verstehen, warum Städte Verkehr und Parks planen",
+            "Bevölkerungszahlen und Tabellen sinnvoll deuten"
+          ],
+          tipEn: "Adjust residents and area (km²) sliders to see population density update.",
+          tipDe: "Schiebe Einwohnerzahl und Fläche (km²), um die Bevölkerungsdichte zu sehen.",
+          guideEn: "Population density = people ÷ area (km²).",
+          guideDe: "Bevölkerungsdichte = Einwohner : Fläche (km²).",
+          defaults: { people: 12000, areaKm2: 40 },
+          controls: [
+            { key: "people", labelEn: "Residents", labelDe: "Einwohner", min: 2000, max: 50000, step: 2000 },
+            { key: "areaKm2", labelEn: "Area (km²)", labelDe: "Fläche (km²)", min: 10, max: 100, step: 10 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const density = Math.round(s.people / s.areaKm2);
+            const barW = Math.min(w - 100, (density / 1500) * (w - 100));
+
+            ctx.fillStyle = "#1e293b";
+            roundRect(ctx, 50, 95, w - 100, 34, 8);
+            ctx.fill();
+
+            ctx.fillStyle = "#22d3ee";
+            roundRect(ctx, 50, 95, Math.max(12, barW), 34, 8);
+            ctx.fill();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 16px 'JetBrains Mono', monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(
+              (lang === "de" ? "Dichte: " : "Density: ") + `${fmtUi(density)} / km²`,
+              50,
+              164
+            );
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const area = pickOne([10, 20, 50]);
+              const dens = randInt(100, 400);
+              const pop = area * dens;
+              return {
+                en: `About ${fmtEn(pop)} people live in an area of ${fmtEn(area)} km². Population density (people per km²)?`,
+                de: `Etwa ${fmtDe(pop)} Menschen leben auf ${fmtDe(area)} km². Bevölkerungsdichte (Einwohner pro km²)?`,
+                accept: [dens],
+                unit: "/km²",
+                hintEn: `Divide ${fmtEn(pop)} by ${fmtEn(area)}.`,
+                hintDe: `Teile ${fmtDe(pop)} durch ${fmtDe(area)}.`
+              };
+            }
+            if (diff === 2) {
+              const startPop = 25000;
+              const arrivals = randInt(1200, 3500);
+              return {
+                en: `A town has about ${fmtEn(startPop)} residents and ${fmtEn(arrivals)} new arrivals. New total?`,
+                de: `Eine Stadt hat ca. ${fmtDe(startPop)} Einwohner und ${fmtDe(arrivals)} Zuzüge. Neue Einwohnerzahl?`,
+                accept: [startPop + arrivals],
+                unit: "",
+                hintEn: `Add ${fmtEn(startPop)} + ${fmtEn(arrivals)}.`,
+                hintDe: `Addiere ${fmtDe(startPop)} + ${fmtDe(arrivals)}.`
+              };
+            }
+            const pop = 60000;
+            const area = 20;
+            const moreArea = 10;
+            return {
+              en: `About ${fmtEn(pop)} residents live on ${fmtEn(area)} km², then ${fmtEn(moreArea)} km² is added with no new residents. New density per km²?`,
+              de: `Ca. ${fmtDe(pop)} Menschen leben auf ${fmtDe(area)} km², dann kommen ${fmtDe(moreArea)} km² ohne neue Bewohner hinzu. Neue Dichte pro km²?`,
+              accept: [pop / (area + moreArea)],
+              unit: "/km²",
+              hintEn: `New area is ${area + moreArea} km²; divide ${fmtEn(pop)} by ${area + moreArea}.`,
+              hintDe: `Neue Fläche ist ${area + moreArea} km²; teile ${fmtDe(pop)} durch ${area + moreArea}.`
+            };
+          }
+        },
+
+        {
+          id: "geo_resources",
+          tier: "advanced",
+          isSimplifiedMap: false,
+          vocabEn: "Renewable Energy · Sustainability",
+          vocabDe: "Erneuerbare Energie · Nachhaltigkeit",
+          titleEn: "Resources, Energy and Sustainability",
+          titleDe: "Ressourcen, Energie und Nachhaltigkeit",
+          storyEn: "Wind, solar, and hydro are renewable energy sources, while coal and oil are finite fossil fuels that release CO₂ when burned.",
+          storyDe: "Wind, Sonne und Wasser sind erneuerbare Energien, während Kohle und Öl begrenzte fossile Energieträger sind und beim Verbrennen CO₂ freisetzen.",
+          usesEn: [
+            "Comparing clean vs. fossil electricity shares",
+            "Understanding why saving energy helps cut emissions",
+            "Thinking sustainably about everyday resources"
+          ],
+          usesDe: [
+            "Anteile erneuerbarer und fossiler Energien vergleichen",
+            "Verstehen, wie Energiesparen Ausstöße senkt",
+            "Nachhaltig mit Ressourcen im Alltag umgehen"
+          ],
+          tipEn: "Slide renewable share (%) to see fossil share and relative CO₂ drop.",
+          tipDe: "Schiebe den Anteil erneuerbarer Energien (%), um den relativen CO₂-Wert zu sehen.",
+          guideEn: "Wind/solar/hydro = renewable; coal/oil = finite fossil fuels.",
+          guideDe: "Wind/Sonne/Wasser = erneuerbar; Kohle/Öl = begrenzte fossile Energien.",
+          defaults: { renewPct: 50 },
+          controls: [
+            { key: "renewPct", labelEn: "Renewable Share (%)", labelDe: "Anteil Erneuerbare (%)", min: 0, max: 100, step: 10 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            ctx.fillStyle = "#081426";
+            ctx.fillRect(0, 0, w, h);
+
+            const fossilPct = 100 - s.renewPct;
+            const barTotalW = w - 100;
+            const renewW = (barTotalW * s.renewPct) / 100;
+
+            ctx.fillStyle = "#34d399";
+            roundRect(ctx, 50, 90, renewW, 32, 6);
+            ctx.fill();
+
+            ctx.fillStyle = "#fb7185";
+            roundRect(ctx, 50 + renewW, 90, barTotalW - renewW, 32, 6);
+            ctx.fill();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 15px 'JetBrains Mono', monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(
+              (lang === "de" ? "Erneuerbar: " : "Renewable: ") +
+                `${s.renewPct}% · ` +
+                (lang === "de" ? "Fossil: " : "Fossil: ") +
+                `${fossilPct}%`,
+              50,
+              152
+            );
+          },
+          makeQuestion(diff) {
+            if (diff === 1) {
+              const REN = [{ en: "Wind power", de: "Windkraft", alt: ["wind"] }, { en: "Solar power", de: "Sonnenenergie", alt: ["solar", "Solarenergie"] }, { en: "Hydropower (water)", de: "Wasserkraft", alt: ["hydropower", "water"] }];
+              const FOS = [{ en: "Coal", de: "Kohle" }, { en: "Oil", de: "Erdöl", alt: ["Öl"] }, { en: "Natural gas", de: "Erdgas" }];
+              const right = pickOne(REN);
+              return mcq("Which of these is a renewable energy source?", "Welche dieser Energiequellen ist erneuerbar?", right, FOS,
+                "Renewable sources do not run out: wind, sun, water.", "Erneuerbare Quellen gehen nicht aus: Wind, Sonne, Wasser.");
+            }
+            if (diff === 2) {
+              const renew = pickOne([30, 45, 60, 75]);
+              return {
+                en: `An energy mix has ${fmtEn(renew)}% renewable power and the rest is fossil. What % is fossil?`,
+                de: `Ein Energiemix hat ${fmtDe(renew)} % erneuerbaren Strom und den Rest fossil. Wie viel % sind fossil?`,
+                accept: [100 - renew],
+                unit: "%",
+                hintEn: `100% − ${fmtEn(renew)}% = ${100 - renew}%.`,
+                hintDe: `100 % − ${fmtDe(renew)} % = ${100 - renew} %.`
+              };
+            }
+            const baseEmissions = 200;
+            const cutPct = pickOne([20, 25, 30]);
+            const saved = (baseEmissions * cutPct) / 100;
+            return {
+              en: `A school cuts CO₂ emissions by ${fmtEn(cutPct)}% from an estimated ${fmtEn(baseEmissions)} kg. How many kg are saved?`,
+              de: `Eine Schule senkt CO₂-Emissionen um ${fmtDe(cutPct)} % von geschätzt ${fmtDe(baseEmissions)} kg. Wie viele kg werden gespart?`,
+              accept: [saved],
+              unit: "kg",
+              hintEn: `${fmtEn(cutPct)}% of ${fmtEn(baseEmissions)} kg is ${fmtEn(saved)} kg.`,
+              hintDe: `${fmtDe(cutPct)} % von ${fmtDe(baseEmissions)} kg sind ${fmtDe(saved)} kg.`
+            };
+          }
+        }
+      ];
+
+      function getTopicById(id) {
+        return TOPICS.find((tp) => tp.id === id) || TOPICS[0];
+      }
+
+      // =========================================================================
+      // 6. LAB STATE, CLICK-TO-PLOT CANVAS & MASTERY / BOSS ENGINES
+      // =========================================================================
+      const labValues = {};
+      TOPICS.forEach((tp) => {
+        labValues[tp.id] = Object.assign({}, tp.defaults);
+      });
+
+      function bindLatLongCanvasInteraction(canvas) {
+        if (canvas.dataset.latlongBound === "1") return;
+        canvas.dataset.latlongBound = "1";
+
+        let pointerDown = false;
+
+        function updateFromEvent(ev) {
+          if (currentTopicId !== "geo_latlong" || currentTab !== "visual") return;
+          const rect = canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const scaleX = canvas.width / rect.width;
+          const scaleY = canvas.height / rect.height;
+          const x = (ev.clientX - rect.left) * scaleX;
+          const y = (ev.clientY - rect.top) * scaleY;
+
+          const cx = canvas.width / 2;
+          const cy = canvas.height / 2;
+
+          const rawLon = (x - cx) / 2.1;
+          const rawLat = (cy - y) / 1.8;
+
+          const snappedLon = Math.max(-90, Math.min(90, Math.round(rawLon / 15) * 15));
+          const snappedLat = Math.max(-60, Math.min(60, Math.round(rawLat / 15) * 15));
+
+          labValues.geo_latlong.lon = snappedLon;
+          labValues.geo_latlong.lat = snappedLat;
+          awardBadge("first_exp");
+          renderVisualLab();
+        }
+
+        canvas.addEventListener("pointerdown", (ev) => {
+          pointerDown = true;
+          updateFromEvent(ev);
+        });
+        canvas.addEventListener("pointermove", (ev) => {
+          if (pointerDown) updateFromEvent(ev);
+        });
+        window.addEventListener("pointerup", () => {
+          pointerDown = false;
+        });
+      }
+
+      function renderSkillPath() {
+        const container = document.getElementById("topic-list");
+        container.innerHTML = "";
+        document.getElementById("skill-path-heading").textContent = t("skillPath");
+        document.getElementById("diff-label").textContent = t("difficulty");
+        document.getElementById("diff-1").textContent = t("diff1");
+        document.getElementById("diff-2").textContent = t("diff2");
+        document.getElementById("diff-3").textContent = t("diff3");
+        document.getElementById("diff-desc").textContent = t("diffDesc" + difficulty);
+
+        [1, 2, 3].forEach((d) => {
+          const btn = document.getElementById("diff-" + d);
+          btn.className =
+            "diff-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center " +
+            (difficulty === d ? "bg-cyan-400 text-slate-950" : "text-slate-300 hover:text-white");
+        });
+
+        const groups = [
+          { key: "beginner", label: t("tierBeginner") },
+          { key: "intermediate", label: t("tierIntermediate") },
+          { key: "advanced", label: t("tierAdvanced") }
+        ];
+
+        groups.forEach((grp) => {
+          const sec = document.createElement("div");
+          const h = document.createElement("div");
+          h.className = "text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5 px-1";
+          h.textContent = grp.label;
+          sec.appendChild(h);
+
+          const list = document.createElement("div");
+          list.className = "space-y-1";
+
+          TOPICS.filter((tp) => tp.tier === grp.key).forEach((tp) => {
+            const isSel = tp.id === currentTopicId;
+            const isDone = profile.completedLessons.includes(tp.id);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className =
+              "w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-2 transition border " +
+              (isSel
+                ? "bg-cyan-500/20 text-cyan-200 border-cyan-400/50"
+                : "bg-slate-900/70 text-slate-200 hover:bg-slate-800/90 border-slate-800");
+
+            const titleSpan = document.createElement("span");
+            titleSpan.className = "truncate";
+            titleSpan.textContent = lang === "de" ? tp.titleDe : tp.titleEn;
+
+            const statusSpan = document.createElement("span");
+            statusSpan.className = "shrink-0 text-xs font-mono-num " + (isDone ? "text-emerald-300" : "text-slate-500");
+            statusSpan.textContent = isDone ? "✓" : "○";
+
+            btn.appendChild(titleSpan);
+            btn.appendChild(statusSpan);
+            btn.addEventListener("click", () => selectTopic(tp.id));
+            list.appendChild(btn);
+          });
+
+          sec.appendChild(list);
+          container.appendChild(sec);
+        });
+      }
+
+      function selectTopic(topicId) {
+        currentTopicId = topicId;
+        if (!profile.visitedNodes.includes(topicId)) {
+          profile.visitedNodes.push(topicId);
+          saveProfile();
+        }
+        bossState = {
+          questions: [],
+          index: 0,
+          hearts: 3,
+          answered: false,
+          lastCorrect: false,
+          status: "playing",
+          rewardGranted: false,
+          draftInput: ""
+        };
+        startNewMasterySet();
+        renderAll();
+      }
+
+      function switchTab(tabName) {
+        currentTab = tabName;
+        ["visual", "mastery", "boss", "game"].forEach((k) => {
+          const panel = document.getElementById("panel-" + k);
+          const tabBtn = document.getElementById("tab-" + k);
+          if (panel) panel.classList.toggle("hidden", k !== tabName);
+          if (tabBtn) {
+            const active = k === tabName;
+            tabBtn.setAttribute("aria-selected", String(active));
+            if (k === "game") {
+              tabBtn.className =
+                "mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition border " +
+                (active
+                  ? "bg-emerald-400 text-slate-950 border-emerald-300"
+                  : "bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 border-emerald-400/40");
+            } else {
+              tabBtn.className =
+                "mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition border " +
+                (active
+                  ? "bg-cyan-400 text-slate-950 border-cyan-300"
+                  : "bg-slate-900 text-slate-300 hover:text-white border-slate-700");
+            }
+          }
+        });
+
+        if (tabName === "mastery") renderMastery();
+        if (tabName === "boss") renderBossRound();
+        if (tabName === "game") renderExpedition();
+        if (tabName === "visual") renderVisualLab();
+      }
+
+      function renderTopicHeader() {
+        const tp = getTopicById(currentTopicId);
+        const tierMap = {
+          beginner: t("tierBeginner"),
+          intermediate: t("tierIntermediate"),
+          advanced: t("tierAdvanced")
+        };
+        document.getElementById("topic-tier-pill").textContent = tierMap[tp.tier];
+        document.getElementById("vocab-bridge-tag").textContent =
+          `${t("vocabBridge")}: ${lang === "de" ? tp.vocabDe : tp.vocabEn}`;
+        document.getElementById("topic-title").textContent = lang === "de" ? tp.titleDe : tp.titleEn;
+
+        const isDone = profile.completedLessons.includes(tp.id);
+        const badge = document.getElementById("topic-mastery-badge");
+        badge.textContent = isDone ? t("mastered") : t("inProgress");
+        badge.className =
+          "text-xs font-extrabold px-3 py-1.5 rounded-xl border " +
+          (isDone
+            ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+            : "bg-slate-900 border-slate-700 text-slate-300");
+
+        document.getElementById("tab-visual").textContent = t("tabVisual");
+        document.getElementById("tab-mastery").textContent = t("tabMastery");
+        document.getElementById("tab-boss").textContent = t("tabBoss");
+        document.getElementById("tab-game").textContent = t("tabGame");
+      }
+
+      function renderVisualLab() {
+        const tp = getTopicById(currentTopicId);
+        document.getElementById("story-label").textContent = t("storyLabel");
+        document.getElementById("uses-label").textContent = t("usesLabel");
+        document.getElementById("lab-heading").textContent = t("labHeading");
+        document.getElementById("btn-go-mastery").textContent = t("startMastery");
+        document.getElementById("topic-story").textContent = lang === "de" ? tp.storyDe : tp.storyEn;
+        document.getElementById("lab-tip").textContent = lang === "de" ? tp.tipDe : tp.tipEn;
+
+        const discEl = document.getElementById("map-disclaimer");
+        if (tp.isSimplifiedMap) {
+          discEl.classList.remove("hidden");
+          discEl.textContent = t("mapSimplified");
+        } else {
+          discEl.classList.add("hidden");
+        }
+
+        const safetyEl = document.getElementById("topic-safety");
+        if (tp.id === "geo_tectonics") {
+          safetyEl.classList.remove("hidden");
+          safetyEl.textContent =
+            lang === "de"
+              ? "Sicherheitshinweis: Bei realen Erdbeben oder Vulkannähe immer behördlichen Anweisungen und sicheren Plätzen folgen; hier wird nur simuliert."
+              : "Safety note: In real-life seismic or volcanic areas, always follow official guidance and safe routes; this lab is a simulation.";
+        } else {
+          safetyEl.classList.add("hidden");
+        }
+
+        const usesList = document.getElementById("topic-uses");
+        usesList.innerHTML = "";
+        (lang === "de" ? tp.usesDe : tp.usesEn).forEach((u) => {
+          const li = document.createElement("li");
+          li.textContent = u;
+          usesList.appendChild(li);
+        });
+
+        const ctrlHost = document.getElementById("lab-controls");
+        ctrlHost.innerHTML = "";
+        const cur = labValues[tp.id];
+
+        tp.controls.forEach((c) => {
+          const wrap = document.createElement("div");
+          const top = document.createElement("div");
+          top.className = "flex items-center justify-between text-xs font-bold text-slate-300 mb-1";
+          const lbl = document.createElement("span");
+          lbl.textContent = lang === "de" ? c.labelDe : c.labelEn;
+          const valSpan = document.createElement("span");
+          valSpan.className = "font-mono-num text-cyan-300";
+          valSpan.textContent = fmtUi(cur[c.key]);
+          top.appendChild(lbl);
+          top.appendChild(valSpan);
+
+          const inp = document.createElement("input");
+          inp.type = "range";
+          inp.min = String(c.min);
+          inp.max = String(c.max);
+          inp.step = String(c.step);
+          inp.value = String(cur[c.key]);
+          inp.className = "w-full";
+          inp.setAttribute("aria-label", lang === "de" ? c.labelDe : c.labelEn);
+          inp.addEventListener("input", () => {
+            cur[c.key] = Number(inp.value);
+            valSpan.textContent = fmtUi(cur[c.key]);
+            awardBadge("first_exp");
+            drawCurrentCanvas();
+          });
+
+          wrap.appendChild(top);
+          wrap.appendChild(inp);
+          ctrlHost.appendChild(wrap);
+        });
+
+        const canvas = document.getElementById("topic-canvas");
+        bindLatLongCanvasInteraction(canvas);
+        drawCurrentCanvas();
+      }
+
+      function drawCurrentCanvas() {
+        const tp = getTopicById(currentTopicId);
+        const canvas = document.getElementById("topic-canvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        tp.drawVisual(ctx, canvas.width, canvas.height, labValues[tp.id], tp);
+        const readout = document.getElementById("lab-live-readout");
+        if (readout) {
+          readout.textContent = tp.controls.map((c) => `${c.key}=${fmtUi(labValues[tp.id][c.key])}`).join(" · ");
+        }
+      }
+
+      // Mastery State
+      let masteryState = {
+        questions: [],
+        index: 0,
+        mistakes: 0,
+        hintUsed: false,
+        answered: false,
+        lastCorrect: false,
+        finished: false,
+        draftInput: ""
+      };
+
+      function buildMixedMasterySet(tp, diff) {
+        if (diff === 1) {
+          return [tp.makeQuestion(1), tp.makeQuestion(1), tp.makeQuestion(2)];
+        }
+        if (diff === 2) {
+          return [tp.makeQuestion(1), tp.makeQuestion(2), tp.makeQuestion(3)];
+        }
+        return [
+          tp.makeQuestion(2),
+          tp.makeQuestion(3),
+          tp.makeQuestion(3),
+          Object.assign({}, tp.makeQuestion(3), { multi: true })
+        ];
+      }
+
+      function startNewMasterySet() {
+        const tp = getTopicById(currentTopicId);
+        masteryState = {
+          questions: buildMixedMasterySet(tp, difficulty),
+          index: 0,
+          mistakes: 0,
+          hintUsed: false,
+          answered: false,
+          lastCorrect: false,
+          finished: false,
+          draftInput: ""
+        };
+      }
+
+      function renderMastery() {
+        const tp = getTopicById(currentTopicId);
+        document.getElementById("mastery-title").textContent = t("masteryTitle");
+        document.getElementById("mastery-subtitle").textContent = t("masterySub");
+        document.getElementById("btn-new-mastery").textContent = t("newSet");
+
+        const total = masteryState.questions.length;
+        const body = document.getElementById("mastery-body");
+        body.innerHTML = "";
+
+        if (masteryState.finished) {
+          document.getElementById("mastery-progress-pill").textContent = `${total}/${total}`;
+          const perfect = masteryState.mistakes === 0;
+          const card = document.createElement("div");
+          card.className = "p-5 rounded-2xl bg-slate-950/80 border border-slate-700 space-y-3";
+
+          const h = document.createElement("h4");
+          h.className = "font-display font-bold text-xl text-emerald-300";
+          h.textContent =
+            lang === "de"
+              ? `Mastery-Check beendet! Fehler: ${masteryState.mistakes}`
+              : `Mastery Check Complete! Mistakes: ${masteryState.mistakes}`;
+
+          const p = document.createElement("p");
+          p.className = "text-sm text-slate-200";
+          p.textContent = perfect
+            ? lang === "de"
+              ? "Null Fehler! Du erhältst +25 Münzen und das Abzeichen 'Perfektionist'."
+              : "Zero mistakes! You earned +25 Perk Coins and the 'Perfectionist' badge."
+            : lang === "de"
+              ? "Gut gemacht! Jetzt ist die Boss-Runde freigeschaltet oder du startest ein neues Set."
+              : "Great job! The Boss Round is now unlocked or you can generate another set.";
+
+          const row = document.createElement("div");
+          row.className = "flex flex-wrap gap-2 pt-2";
+
+          const bossBtn = document.createElement("button");
+          bossBtn.type = "button";
+          bossBtn.className = "px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 font-extrabold text-sm";
+          bossBtn.textContent = lang === "de" ? "Zur Boss-Runde →" : "Enter Boss Round →";
+          bossBtn.addEventListener("click", () => switchTab("boss"));
+
+          const againBtn = document.createElement("button");
+          againBtn.type = "button";
+          againBtn.className = "px-4 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm";
+          againBtn.textContent = t("newSet");
+          againBtn.addEventListener("click", () => {
+            startNewMasterySet();
+            renderMastery();
+          });
+
+          row.appendChild(bossBtn);
+          row.appendChild(againBtn);
+          card.appendChild(h);
+          card.appendChild(p);
+          card.appendChild(row);
+          body.appendChild(card);
+          return;
+        }
+
+        const q = masteryState.questions[masteryState.index];
+        document.getElementById("mastery-progress-pill").textContent = `Q ${masteryState.index + 1} / ${total}`;
+
+        renderQuestionUI(body, q, masteryState, {
+          allowHint: true,
+          onDraftChange(val) {
+            masteryState.draftInput = val;
+          },
+          onSubmit(val) {
+            if (masteryState.answered) return;
+            masteryState.draftInput = val;
+            masteryState.answered = true;
+            profile.totalAttempts += 1;
+            const ok = checkAnswer(val, q);
+            masteryState.lastCorrect = ok;
+
+            if (ok) {
+              profile.correctAttempts += 1;
+              profile.streak += 1;
+              const xpGain = 25 * getDiffMultiplier();
+              const coinsGain = calcQuestionCoins(masteryState.hintUsed);
+              grantXpAndCoins(xpGain, coinsGain);
+              evaluateGeographyBadges();
+            } else {
+              profile.streak = 0;
+              masteryState.mistakes += 1;
+              saveProfile();
+              updateHud();
+            }
+            renderMastery();
+          },
+          onHint() {
+            if (masteryState.hintUsed || masteryState.answered) return;
+            masteryState.hintUsed = true;
+            renderMastery();
+          },
+          onNext() {
+            if (masteryState.index + 1 < total) {
+              masteryState.index += 1;
+              masteryState.hintUsed = false;
+              masteryState.answered = false;
+              masteryState.lastCorrect = false;
+              masteryState.draftInput = "";
+              renderMastery();
+            } else {
+              masteryState.finished = true;
+              if (!profile.completedLessons.includes(tp.id)) {
+                profile.completedLessons.push(tp.id);
+              }
+              awardBadge("subject_explorer");
+              if (masteryState.mistakes === 0) {
+                awardBadge("perfectionist");
+                grantXpAndCoins(0, 25);
+              } else {
+                saveProfile();
+              }
+              evaluateGeographyBadges();
+              renderSkillPath();
+              renderTopicHeader();
+              renderMastery();
+            }
+          }
+        });
+      }
+
+      function renderQuestionUI(container, q, qState, opts) {
+        if (q.multi) {
+          const pill = document.createElement("span");
+          pill.className = "inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/40 mb-2";
+          pill.textContent = t("multiStepTag");
+          container.appendChild(pill);
+        }
+
+        const promptEl = document.createElement("p");
+        promptEl.className = "text-base sm:text-lg font-extrabold text-white mb-3";
+        promptEl.textContent = lang === "de" ? q.de : q.en;
+        container.appendChild(promptEl);
+
+        const controlsRow = document.createElement("div");
+        controlsRow.className = "flex flex-wrap items-center gap-2.5";
+
+        let inputEl = null;
+        if (Array.isArray(q.choices) && q.choices.length > 0) {
+          const choiceGrid = document.createElement("div");
+          choiceGrid.className = "w-full grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2";
+          q.choices.forEach((choice) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left text-sm font-bold text-slate-100";
+            const label = choice && typeof choice === "object" ? (lang === "de" ? choice.de : choice.en) : String(choice);
+            b.textContent = label;
+            b.disabled = qState.answered;
+            b.addEventListener("click", () => opts.onSubmit(label));
+            choiceGrid.appendChild(b);
+          });
+          container.appendChild(choiceGrid);
+        } else {
+          inputEl = document.createElement("input");
+          inputEl.type = "text";
+          inputEl.inputMode = "text";
+          inputEl.autocomplete = "off";
+          inputEl.autocapitalize = "off";
+          inputEl.autocorrect = "off";
+          inputEl.value = qState.draftInput || "";
+          inputEl.placeholder = lang === "de" ? "Antwort eingeben..." : "Type your answer...";
+          inputEl.className = "flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono-num";
+          inputEl.disabled = qState.answered;
+          inputEl.addEventListener("input", () => {
+            if (opts.onDraftChange) opts.onDraftChange(inputEl.value);
+          });
+          inputEl.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter" && !qState.answered) {
+              opts.onSubmit(inputEl.value);
+            }
+          });
+          controlsRow.appendChild(inputEl);
+
+          const checkBtn = document.createElement("button");
+          checkBtn.type = "button";
+          checkBtn.className = "px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-sm";
+          checkBtn.textContent = t("checkBtn");
+          checkBtn.disabled = qState.answered;
+          checkBtn.addEventListener("click", () => opts.onSubmit(inputEl.value));
+          controlsRow.appendChild(checkBtn);
+        }
+
+        if (opts.allowHint) {
+          const hintBtn = document.createElement("button");
+          hintBtn.type = "button";
+          hintBtn.className = "px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-extrabold text-xs sm:text-sm";
+          hintBtn.textContent = t("hintBtn");
+          hintBtn.disabled = qState.hintUsed || qState.answered;
+          hintBtn.addEventListener("click", opts.onHint);
+          controlsRow.appendChild(hintBtn);
+        }
+
+        container.appendChild(controlsRow);
+
+        if (qState.hintUsed && opts.allowHint) {
+          const hintBox = document.createElement("div");
+          hintBox.className = "mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs sm:text-sm text-amber-200";
+          hintBox.textContent = lang === "de" ? q.hintDe : q.hintEn;
+          container.appendChild(hintBox);
+        }
+
+        if (qState.answered) {
+          const fb = document.createElement("div");
+          fb.className =
+            "mt-3.5 p-3.5 rounded-xl border text-sm " +
+            (qState.lastCorrect
+              ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-200"
+              : "bg-rose-500/15 border-rose-400/40 text-rose-200");
+
+          const msg = document.createElement("p");
+          msg.className = "font-bold";
+          if (qState.lastCorrect) {
+            msg.textContent = lang === "de" ? "Richtig! Gut gelöst." : "Correct! Nice work.";
+          } else {
+            const exAns = Array.isArray(q.accept) ? q.accept[0] : "";
+            const fix = lang === "de" ? q.hintDe : q.hintEn;
+            msg.textContent =
+              lang === "de"
+                ? `Noch nicht richtig (z. B. ${exAns}${q.unit ? " " + q.unit : ""}). So klappt es: ${fix}`
+                : `Not quite (e.g. ${exAns}${q.unit ? " " + q.unit : ""}). How to fix it: ${fix}`;
+          }
+
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "mt-3 px-4 py-2 rounded-xl bg-white text-slate-950 font-extrabold text-xs sm:text-sm";
+          nextBtn.textContent = t("nextBtn");
+          nextBtn.addEventListener("click", opts.onNext);
+
+          fb.appendChild(msg);
+          fb.appendChild(nextBtn);
+          container.appendChild(fb);
+        }
+      }
+
+      // Boss Round State
+      let bossState = {
+        questions: [],
+        index: 0,
+        hearts: 3,
+        answered: false,
+        lastCorrect: false,
+        status: "playing",
+        rewardGranted: false,
+        draftInput: ""
+      };
+
+      function renderBossRound() {
+        const tp = getTopicById(currentTopicId);
+        document.getElementById("boss-title").textContent = t("bossTitle");
+        document.getElementById("boss-subtitle").textContent = t("bossSub");
+
+        const body = document.getElementById("boss-body");
+        body.innerHTML = "";
+
+        if (!profile.completedLessons.includes(tp.id)) {
+          document.getElementById("boss-hearts").textContent = "🔒";
+          const lock = document.createElement("div");
+          lock.className = "p-4 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-slate-300";
+          lock.textContent = t("bossLocked");
+          body.appendChild(lock);
+          return;
+        }
+
+        if (bossState.questions.length === 0) {
+          bossState = {
+            questions: [tp.makeQuestion(3), tp.makeQuestion(3), tp.makeQuestion(3), tp.makeQuestion(3)],
+            index: 0,
+            hearts: 3,
+            answered: false,
+            lastCorrect: false,
+            status: "playing",
+            rewardGranted: false,
+            draftInput: ""
+          };
+        }
+
+        document.getElementById("boss-hearts").textContent =
+          "❤️".repeat(Math.max(0, bossState.hearts)) + "🖤".repeat(Math.max(0, 3 - bossState.hearts));
+
+        if (bossState.status === "won") {
+          const card = document.createElement("div");
+          card.className = "p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 space-y-3";
+          const h = document.createElement("h4");
+          h.className = "font-display font-bold text-xl text-emerald-300";
+          h.textContent = t("bossWon");
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm";
+          btn.textContent = t("retryBoss");
+          btn.addEventListener("click", () => {
+            bossState = {
+              questions: [],
+              index: 0,
+              hearts: 3,
+              answered: false,
+              lastCorrect: false,
+              status: "playing",
+              rewardGranted: false,
+              draftInput: ""
+            };
+            renderBossRound();
+          });
+
+          card.appendChild(h);
+          card.appendChild(btn);
+          body.appendChild(card);
+          return;
+        }
+
+        if (bossState.status === "lost") {
+          const card = document.createElement("div");
+          card.className = "p-5 rounded-2xl bg-rose-500/15 border border-rose-400/40 space-y-3";
+          const h = document.createElement("h4");
+          h.className = "font-display font-bold text-xl text-rose-300";
+          h.textContent = t("bossLost");
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "px-4 py-2 rounded-xl bg-rose-400 text-slate-950 font-extrabold text-sm";
+          btn.textContent = t("retryBoss");
+          btn.addEventListener("click", () => {
+            bossState = {
+              questions: [],
+              index: 0,
+              hearts: 3,
+              answered: false,
+              lastCorrect: false,
+              status: "playing",
+              rewardGranted: false,
+              draftInput: ""
+            };
+            renderBossRound();
+          });
+
+          card.appendChild(h);
+          card.appendChild(btn);
+          body.appendChild(card);
+          return;
+        }
+
+        const q = bossState.questions[bossState.index];
+        const qNum = document.createElement("div");
+        qNum.className = "text-xs font-mono-num text-rose-300 mb-2";
+        qNum.textContent = `BOSS Q ${bossState.index + 1} / 4`;
+        body.appendChild(qNum);
+
+        renderQuestionUI(body, q, bossState, {
+          allowHint: false,
+          onDraftChange(val) {
+            bossState.draftInput = val;
+          },
+          onSubmit(val) {
+            if (bossState.answered) return;
+            bossState.draftInput = val;
+            bossState.answered = true;
+            profile.totalAttempts += 1;
+            const ok = checkAnswer(val, q);
+            bossState.lastCorrect = ok;
+            if (ok) {
+              profile.correctAttempts += 1;
+              profile.streak += 1;
+              saveProfile();
+              updateHud();
+            } else {
+              profile.streak = 0;
+              bossState.hearts -= 1;
+              saveProfile();
+              updateHud();
+            }
+            renderBossRound();
+          },
+          onNext() {
+            if (bossState.hearts <= 0) {
+              bossState.status = "lost";
+              renderBossRound();
+              return;
+            }
+            if (bossState.index + 1 < 4) {
+              bossState.index += 1;
+              bossState.answered = false;
+              bossState.lastCorrect = false;
+              bossState.draftInput = "";
+              renderBossRound();
+            } else {
+              bossState.status = "won";
+              if (!bossState.rewardGranted) {
+                bossState.rewardGranted = true;
+                const firstTime = !profile.bossesDefeated.includes(tp.id);
+                if (firstTime) profile.bossesDefeated.push(tp.id);
+                awardBadge("boss_slayer");
+                evaluateGeographyBadges();
+                const xpWin = 60 * getDiffMultiplier();
+                const coinsWin = firstTime ? 80 : 30;
+                grantXpAndCoins(xpWin, coinsWin);
+              }
+              renderBossRound();
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // 7. SUBJECT GAME: EXPLORER EXPEDITION / ENTDECKER-EXPEDITION (CLICK-TO-PLOT)
+      // =========================================================================
+      // Route-tracing game on a simplified latitude/longitude grid.
+      // Grid points: longitude 20° W … 25° E (10 columns, 5° apart), latitude 60° N … 35° N (6 rows, 5° apart).
+      const EXP_COLS = 10, EXP_ROWS = 6, EXP_STEP = 40, EXP_OX = 40, EXP_OY = 30;
+      const expLon = (c) => -20 + 5 * c;
+      const expLat = (r) => 60 - 5 * r;
+      const expDirs = [
+        { en: "north", de: "Norden", dc: 0, dr: -1 },
+        { en: "east", de: "Osten", dc: 1, dr: 0 },
+        { en: "south", de: "Süden", dc: 0, dr: 1 },
+        { en: "west", de: "Westen", dc: -1, dr: 0 }
+      ];
+      function expCoord(c, r, L) {
+        const lo = expLon(c), la = expLat(r);
+        const lonTxt = lo === 0 ? "0°" : lo > 0 ? `${lo}° ${L === "de" ? "O" : "E"}` : `${Math.abs(lo)}° W`;
+        return `${la}° N, ${lonTxt}`;
+      }
+      const inGrid = (c, r) => c >= 0 && c < EXP_COLS && r >= 0 && r < EXP_ROWS;
+
+      const expeditionState = { stops: [], stopIndex: 0, score: 0, feedback: "", feedbackOk: false, plottedPin: null, scaleKm: 50, start: null };
+
+      // Builds 5 solvable stops. Each stop's target is the start of the next one.
+      function buildExpedition() {
+        const scaleKm = difficulty === 1 ? 50 : difficulty === 2 ? 100 : pickOne([50, 100, 200]);
+        let cur = { c: randInt(3, 6), r: randInt(2, 3) };
+        const start = Object.assign({}, cur);
+        const stops = [];
+        let guard = 0;
+        while (stops.length < 5 && guard++ < 500) {
+          const kinds = difficulty === 1 ? ["leg"] : difficulty === 2 ? ["leg", "coord", "leg"] : ["leg2", "coord", "shift", "leg"];
+          const kind = pickOne(kinds);
+          let tgt = null, en = "", de = "", hintEn = "", hintDe = "";
+          if (kind === "leg") {
+            const d = pickOne(expDirs), n = randInt(1, 3), t = { c: cur.c + d.dc * n, r: cur.r + d.dr * n };
+            if (!inGrid(t.c, t.r)) continue;
+            const km = n * scaleKm;
+            tgt = t;
+            en = `Travel ${fmtEn(km)} km ${d.en}.`;
+            de = `Reise ${fmtDe(km)} km nach ${d.de}.`;
+            hintEn = `${fmtEn(km)} km ÷ ${scaleKm} km per square = ${n} square(s) ${d.en}.`;
+            hintDe = `${fmtDe(km)} km : ${scaleKm} km pro Kästchen = ${n} Kästchen nach ${d.de}.`;
+          } else if (kind === "leg2") {
+            const d1 = pickOne(expDirs), d2 = pickOne(expDirs.filter((x) => x.dc !== -d1.dc || x.dr !== -d1.dr).filter((x) => x !== d1));
+            const n1 = randInt(1, 2), n2 = randInt(1, 2);
+            const t = { c: cur.c + d1.dc * n1 + d2.dc * n2, r: cur.r + d1.dr * n1 + d2.dr * n2 };
+            if (!inGrid(t.c, t.r)) continue;
+            tgt = t;
+            en = `Travel ${fmtEn(n1 * scaleKm)} km ${d1.en}, then ${fmtEn(n2 * scaleKm)} km ${d2.en}.`;
+            de = `Reise ${fmtDe(n1 * scaleKm)} km nach ${d1.de} und dann ${fmtDe(n2 * scaleKm)} km nach ${d2.de}.`;
+            hintEn = `${n1} square(s) ${d1.en}, then ${n2} square(s) ${d2.en}.`;
+            hintDe = `${n1} Kästchen nach ${d1.de}, dann ${n2} Kästchen nach ${d2.de}.`;
+          } else if (kind === "coord") {
+            const t = { c: randInt(0, EXP_COLS - 1), r: randInt(0, EXP_ROWS - 1) };
+            if (t.c === cur.c && t.r === cur.r) continue;
+            tgt = t;
+            en = `Fly to the airport at ${expCoord(t.c, t.r, "en")}.`;
+            de = `Fliege zum Flughafen bei ${expCoord(t.c, t.r, "de")}.`;
+            hintEn = "Latitude (° N) is on the left edge, longitude (° W / ° E) along the bottom.";
+            hintDe = "Die Breite (° N) steht am linken Rand, die Länge (° W / ° O) unten.";
+          } else {
+            const dLat = pickOne([-10, -5, 5, 10]), dLon = pickOne([-10, -5, 5, 10]);
+            const t = { c: cur.c + dLon / 5, r: cur.r - dLat / 5 };
+            if (!inGrid(t.c, t.r)) continue;
+            tgt = t;
+            const latEn = dLat > 0 ? `${dLat}° further north` : `${-dLat}° further south`;
+            const latDe = dLat > 0 ? `${dLat}° weiter nördlich` : `${-dLat}° weiter südlich`;
+            const lonEn = dLon > 0 ? `${dLon}° further east` : `${-dLon}° further west`;
+            const lonDe = dLon > 0 ? `${dLon}° weiter östlich` : `${-dLon}° weiter westlich`;
+            en = `Your next camp is ${latEn} and ${lonEn}.`;
+            de = `Dein nächstes Lager liegt ${latDe} und ${lonDe}.`;
+            hintEn = "Each grid line is 5°. North is up, east is right.";
+            hintDe = "Jede Gitterlinie sind 5°. Norden ist oben, Osten ist rechts.";
+          }
+          stops.push({ from: Object.assign({}, cur), target: tgt, en, de, hintEn, hintDe });
+          cur = tgt;
+        }
+        Object.assign(expeditionState, { stops, stopIndex: 0, score: 0, feedback: "", feedbackOk: false, plottedPin: null, scaleKm, start });
+      }
+
+      function drawExpeditionMapCanvas(canvas) {
+        const ctx = canvas.getContext && canvas.getContext("2d");
+        if (!ctx) return;
+        const w = canvas.width, h = canvas.height;
+        ctx.fillStyle = "#081426";
+        ctx.fillRect(0, 0, w, h);
+        // simple sea / land tint so it feels like a map (schematic, not real borders)
+        ctx.fillStyle = "rgba(52, 211, 153, 0.10)";
+        ctx.beginPath();
+        ctx.ellipse(EXP_OX + 6 * EXP_STEP, EXP_OY + 2.6 * EXP_STEP, 4.4 * EXP_STEP, 2.6 * EXP_STEP, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.font = "600 10px 'JetBrains Mono', monospace";
+        ctx.fillStyle = "#94a3b8";
+        for (let c = 0; c < EXP_COLS; c++) {
+          const x = EXP_OX + c * EXP_STEP;
+          ctx.beginPath(); ctx.moveTo(x, EXP_OY); ctx.lineTo(x, EXP_OY + (EXP_ROWS - 1) * EXP_STEP); ctx.stroke();
+          const lo = expLon(c);
+          ctx.textAlign = "center";
+          ctx.fillText(lo === 0 ? "0°" : lo > 0 ? `${lo}${lang === "de" ? "O" : "E"}` : `${-lo}W`, x, EXP_OY + (EXP_ROWS - 1) * EXP_STEP + 16);
+        }
+        for (let r = 0; r < EXP_ROWS; r++) {
+          const y = EXP_OY + r * EXP_STEP;
+          ctx.beginPath(); ctx.moveTo(EXP_OX, y); ctx.lineTo(EXP_OX + (EXP_COLS - 1) * EXP_STEP, y); ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(`${expLat(r)}N`, EXP_OX - 6, y + 3);
+        }
+        // compass rose
+        ctx.fillStyle = "#fbbf24"; ctx.textAlign = "center"; ctx.font = "800 12px 'JetBrains Mono', monospace";
+        ctx.fillText("N ↑", w - 22, 18);
+        const P = (p) => ({ x: EXP_OX + p.c * EXP_STEP, y: EXP_OY + p.r * EXP_STEP });
+        const done = expeditionState.stops.slice(0, expeditionState.stopIndex);
+        const route = [expeditionState.start].concat(done.map((s) => s.target)).filter(Boolean);
+        if (route.length > 1) {
+          ctx.strokeStyle = "#34d399"; ctx.lineWidth = 3; ctx.beginPath();
+          route.forEach((p, i) => { const q = P(p); if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
+          ctx.stroke();
+        }
+        route.forEach((p, i) => {
+          const q = P(p);
+          ctx.fillStyle = i === route.length - 1 ? "#fbbf24" : "#34d399";
+          ctx.beginPath(); ctx.arc(q.x, q.y, i === route.length - 1 ? 8 : 5, 0, Math.PI * 2); ctx.fill();
+        });
+        const last = route[route.length - 1];
+        if (last) {
+          const q = P(last);
+          ctx.fillStyle = "#f8fafc"; ctx.font = "800 11px Nunito, sans-serif"; ctx.textAlign = "left";
+          ctx.fillText(lang === "de" ? "Du bist hier" : "You are here", q.x + 10, q.y - 8);
+        }
+        if (expeditionState.plottedPin) {
+          const q = P(expeditionState.plottedPin);
+          ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(q.x, q.y, 12, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#fb7185"; ctx.beginPath(); ctx.arc(q.x, q.y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      function renderExpedition() {
+        if (!expeditionState.stops.length) buildExpedition();
+        const total = expeditionState.stops.length;
+        document.getElementById("game-title").textContent = t("gameTitle");
+        document.getElementById("game-subtitle").textContent = lang === "de"
+          ? `Tippe auf der Karte den Gitterpunkt an, zu dem dich der Hinweis führt. Maßstab: 1 Kästchen = ${expeditionState.scaleKm} km.`
+          : `Tap the grid point each clue leads you to. Scale: 1 square = ${expeditionState.scaleKm} km.`;
+        document.getElementById("game-map-note").textContent = t("mapSimplified");
+        document.getElementById("game-score-pill").textContent = (lang === "de" ? "Punkte: " : "Score: ") + expeditionState.score;
+        const body = document.getElementById("game-body");
+        body.innerHTML = "";
+        if (expeditionState.stopIndex >= total) {
+          document.getElementById("game-stop-pill").textContent = `${total} / ${total}`;
+          const box = document.createElement("div");
+          box.className = "p-5 rounded-2xl bg-slate-950/80 border border-emerald-400/40 space-y-3";
+          const h = document.createElement("h4");
+          h.className = "font-display font-bold text-xl text-emerald-300";
+          h.textContent = lang === "de" ? `Expedition geschafft! Punkte: ${expeditionState.score} von ${total * 30}` : `Expedition complete! Score: ${expeditionState.score} of ${total * 30}`;
+          const fb = document.createElement("p");
+          fb.className = "text-sm text-slate-200";
+          fb.textContent = expeditionState.feedback;
+          const restartBtn = document.createElement("button");
+          restartBtn.type = "button";
+          restartBtn.className = "px-4 py-2 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm";
+          restartBtn.textContent = lang === "de" ? "Neue Expedition (5 Stationen)" : "New expedition (5 stops)";
+          restartBtn.addEventListener("click", () => { buildExpedition(); renderExpedition(); });
+          box.appendChild(h); box.appendChild(fb); box.appendChild(restartBtn);
+          body.appendChild(box);
+          return;
+        }
+        const st = expeditionState.stops[expeditionState.stopIndex];
+        document.getElementById("game-stop-pill").textContent = (lang === "de" ? "Station " : "Stop ") + `${expeditionState.stopIndex + 1} / ${total}`;
+        const wrap = document.createElement("div");
+        wrap.className = "grid grid-cols-1 lg:grid-cols-5 gap-4";
+        const mapCol = document.createElement("div");
+        mapCol.className = "lg:col-span-3 space-y-2";
+        const canvas = document.createElement("canvas");
+        canvas.width = 420;
+        canvas.height = 260;
+        canvas.className = "w-full h-auto rounded-xl bg-slate-950 border border-slate-800 cursor-crosshair";
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", lang === "de" ? "Schematische Karte mit Gradnetz" : "Schematic map with a latitude and longitude grid");
+        const pinStatus = document.createElement("div");
+        pinStatus.className = "text-xs font-mono-num text-cyan-300";
+        const refreshPinText = () => {
+          pinStatus.textContent = expeditionState.plottedPin
+            ? (lang === "de" ? "Dein Wegpunkt: " : "Your waypoint: ") + expCoord(expeditionState.plottedPin.c, expeditionState.plottedPin.r, lang)
+            : (lang === "de" ? "Tippe auf einen Gitterpunkt, um deinen Wegpunkt zu setzen." : "Tap a grid point to set your waypoint.");
+        };
+        drawExpeditionMapCanvas(canvas);
+        refreshPinText();
+        canvas.addEventListener("click", (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const x = ((ev.clientX - rect.left) * canvas.width) / rect.width;
+          const y = ((ev.clientY - rect.top) * canvas.height) / rect.height;
+          const c = Math.round((x - EXP_OX) / EXP_STEP), r = Math.round((y - EXP_OY) / EXP_STEP);
+          if (!inGrid(c, r)) return;
+          expeditionState.plottedPin = { c, r };
+          drawExpeditionMapCanvas(canvas);
+          refreshPinText();
+        });
+        mapCol.appendChild(canvas);
+        mapCol.appendChild(pinStatus);
+
+        const right = document.createElement("div");
+        right.className = "lg:col-span-2 p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3";
+        const from = document.createElement("p");
+        from.className = "text-xs font-mono-num text-amber-300";
+        from.textContent = (lang === "de" ? "Start: " : "Start: ") + expCoord(st.from.c, st.from.r, lang);
+        const clueP = document.createElement("p");
+        clueP.className = "text-sm sm:text-base font-extrabold text-white";
+        clueP.textContent = "🧭 " + (lang === "de" ? st.de : st.en);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm disabled:opacity-50";
+        btn.textContent = lang === "de" ? "Wegpunkt prüfen" : "Check waypoint";
+        btn.disabled = !expeditionState.plottedPin;
+        canvas.addEventListener("click", () => { btn.disabled = !expeditionState.plottedPin; });
+        btn.addEventListener("click", () => {
+          const pin = expeditionState.plottedPin;
+          if (!pin) return;
+          profile.totalAttempts += 1;
+          const ok = pin.c === st.target.c && pin.r === st.target.r;
+          if (ok) {
+            profile.correctAttempts += 1;
+            profile.streak += 1;
+            expeditionState.score += 30;
+            grantXpAndCoins(20 * getDiffMultiplier(), Math.round(12 * (difficulty === 1 ? 1 : difficulty === 2 ? 1.25 : 1.5)));
+            expeditionState.feedbackOk = true;
+            expeditionState.feedback = lang === "de" ? `Station ${expeditionState.stopIndex + 1} erreicht (+30 Punkte)!` : `Stop ${expeditionState.stopIndex + 1} reached (+30 points)!`;
+          } else {
+            profile.streak = 0;
+            saveProfile();
+            updateHud();
+            expeditionState.feedbackOk = false;
+            expeditionState.feedback = (lang === "de" ? `Nicht ganz. Richtig war ${expCoord(st.target.c, st.target.r, "de")}. Tipp: ${st.hintDe}` : `Not quite. The right point was ${expCoord(st.target.c, st.target.r, "en")}. Tip: ${st.hintEn}`);
+          }
+          evaluateGeographyBadges();
+          expeditionState.plottedPin = null;
+          expeditionState.stopIndex += 1;
+          renderExpedition();
+        });
+        right.appendChild(from);
+        right.appendChild(clueP);
+        right.appendChild(btn);
+        if (expeditionState.feedback) {
+          const fb = document.createElement("div");
+          fb.className = "p-3 rounded-xl border text-xs font-bold " + (expeditionState.feedbackOk ? "bg-emerald-500/10 border-emerald-400/35 text-emerald-200" : "bg-rose-500/10 border-rose-400/35 text-rose-200");
+          fb.textContent = expeditionState.feedback;
+          right.appendChild(fb);
+        }
+        wrap.appendChild(mapCol);
+        wrap.appendChild(right);
+        body.appendChild(wrap);
+      }
+
+      // =========================================================================
+      // 8. MODALS: VAULT, PASSPORT (+ STUDY SUMMARY & PRINT), BADGES & FIELD GUIDE
+      // =========================================================================
+      let vaultParentUnlocked = false;
+
+      function getCurrentMonthKey() {
+        const now = new Date();
+        return `${now.getFullYear()}-${now.getMonth()}`;
+      }
+
+      function openModal(titleText, buildFn) {
+        document.getElementById("modal-title").textContent = titleText;
+        const content = document.getElementById("modal-content");
+        content.innerHTML = "";
+        buildFn(content);
+        const backdrop = document.getElementById("modal-backdrop");
+        backdrop.classList.remove("hidden");
+        backdrop.classList.add("flex");
+      }
+
+      function closeModal() {
+        vaultParentUnlocked = false;
+        const backdrop = document.getElementById("modal-backdrop");
+        backdrop.classList.add("hidden");
+        backdrop.classList.remove("flex");
+      }
+
+      function openVaultModal() {
+        openModal(t("vaultTitle"), (container) => {
+          const topInfo = document.createElement("div");
+          topInfo.className = "flex flex-wrap items-center justify-between gap-2 mb-3 text-xs sm:text-sm text-slate-300";
+          topInfo.textContent =
+            lang === "de"
+              ? `Münzen: ${profile.perkCoins} 🪙 · Serie: ${profile.streak} 🔥`
+              : `Coins: ${profile.perkCoins} 🪙 · Streak: ${profile.streak} 🔥`;
+          container.appendChild(topInfo);
+
+          const pinBox = document.createElement("div");
+          pinBox.className = "p-3 rounded-xl bg-slate-950/80 border border-slate-800 mb-4 flex flex-wrap items-center gap-2";
+
+          const pinInp = document.createElement("input");
+          pinInp.type = "password";
+          pinInp.inputMode = "numeric";
+          pinInp.placeholder = lang === "de" ? "Eltern-PIN (1234)..." : "Parent PIN (1234)...";
+          pinInp.className = "px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs";
+
+          const unlockBtn = document.createElement("button");
+          unlockBtn.type = "button";
+          unlockBtn.className = "px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-extrabold text-xs";
+          unlockBtn.textContent = lang === "de" ? "Eltern-Optionen" : "Parent Controls";
+          unlockBtn.addEventListener("click", () => {
+            if (pinInp.value.trim() === PARENT_PIN) {
+              vaultParentUnlocked = true;
+              openVaultModal();
+            } else {
+              showDeltaPopup(lang === "de" ? "PIN falsch" : "Wrong PIN", "text-rose-300");
+            }
+          });
+
+          pinBox.appendChild(pinInp);
+          pinBox.appendChild(unlockBtn);
+
+          if (vaultParentUnlocked) {
+            const resetBtn = document.createElement("button");
+            resetBtn.type = "button";
+            resetBtn.className = "px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-extrabold text-xs";
+            resetBtn.textContent = lang === "de" ? "Monatslimits zurücksetzen" : "Reset monthly limits";
+            resetBtn.addEventListener("click", () => {
+              const curMonth = getCurrentMonthKey();
+              profile.vouchers.forEach((v) => { if (v.monthKey === curMonth) v.monthKey = "reset"; });
+              saveProfile();
+              openVaultModal();
+            });
+            pinBox.appendChild(resetBtn);
+          }
+
+          container.appendChild(pinBox);
+
+          const curMonthKey = getCurrentMonthKey();
+
+          profile.rewards.forEach((rew) => {
+            const usedThisMonth = profile.vouchers.filter((v) => v.rewardId === rew.id && v.monthKey === curMonthKey).length;
+            const remaining = Math.max(0, rew.monthlyCap - usedThisMonth);
+            const canClaim = profile.perkCoins >= rew.cost && profile.streak >= rew.streakReq && remaining > 0;
+
+            const row = document.createElement("div");
+            row.className = "p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2 mb-2.5";
+
+            const left = document.createElement("div");
+            const rTitle = document.createElement("div");
+            rTitle.className = "font-bold text-sm text-white";
+            rTitle.textContent = `${rew.icon} ${lang === "de" ? rew.de : rew.en}`;
+
+            const rMeta = document.createElement("div");
+            rMeta.className = "text-xs text-slate-400";
+            rMeta.textContent =
+              lang === "de"
+                ? `Preis: ${rew.cost} 🪙 · Monat übrig: ${remaining}/${rew.monthlyCap} · Serie ≥ ${rew.streakReq}`
+                : `Cost: ${rew.cost} 🪙 · Month left: ${remaining}/${rew.monthlyCap} · Streak ≥ ${rew.streakReq}`;
+
+            left.appendChild(rTitle);
+            left.appendChild(rMeta);
+
+            const actions = document.createElement("div");
+            actions.className = "flex items-center gap-2";
+
+            if (vaultParentUnlocked) {
+              const costEdit = document.createElement("input");
+              costEdit.type = "number";
+              costEdit.value = String(rew.cost);
+              costEdit.className = "w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-amber-300 font-mono-num text-xs";
+              costEdit.addEventListener("change", () => {
+                const nextCost = Number(costEdit.value);
+                if (Number.isFinite(nextCost) && nextCost >= 10) {
+                  rew.cost = Math.round(nextCost);
+                  saveProfile();
+                  openVaultModal();
+                }
+              });
+              actions.appendChild(costEdit);
+            }
+
+            const claimBtn = document.createElement("button");
+            claimBtn.type = "button";
+            claimBtn.className = "px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs disabled:opacity-40";
+            claimBtn.textContent = t("redeemBtn");
+            claimBtn.disabled = !canClaim;
+            claimBtn.addEventListener("click", () => {
+              profile.perkCoins -= rew.cost;
+              const vch = {
+                uid: "VCH-" + randInt(1000, 9999),
+                rewardId: rew.id,
+                titleEn: rew.en,
+                titleDe: rew.de,
+                icon: rew.icon,
+                date: new Date().toLocaleDateString(),
+                monthKey: getCurrentMonthKey(),
+                used: false
+              };
+              profile.vouchers.unshift(vch);
+              saveProfile();
+              awardBadge("vault_redeemer");
+              updateHud();
+              openVaultModal();
+            });
+
+            actions.appendChild(claimBtn);
+            row.appendChild(left);
+            row.appendChild(actions);
+            container.appendChild(row);
+          });
+
+          const histHeading = document.createElement("h3");
+          histHeading.className = "font-display font-bold text-base text-cyan-300 mt-4 mb-2";
+          histHeading.textContent = lang === "de" ? "Gutschein-Verlauf" : "Voucher History";
+          container.appendChild(histHeading);
+
+          if (profile.vouchers.length === 0) {
+            const emptyP = document.createElement("p");
+            emptyP.className = "text-xs text-slate-400";
+            emptyP.textContent = lang === "de" ? "Noch keine Gutscheine eingelöst." : "No vouchers claimed yet.";
+            container.appendChild(emptyP);
+          } else {
+            profile.vouchers.forEach((v) => {
+              const vRow = document.createElement("div");
+              vRow.className = "p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2 mb-2 text-xs";
+
+              const info = document.createElement("div");
+              info.className = v.used ? "line-through text-slate-500" : "text-slate-200 font-bold";
+              info.textContent = `${v.icon || "🎟️"} ${v.uid} · ${lang === "de" ? v.titleDe || v.titleEn : v.titleEn || v.titleDe} (${v.date})`;
+
+              const markBtn = document.createElement("button");
+              markBtn.type = "button";
+              markBtn.className = "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-extrabold text-xs disabled:opacity-40";
+              markBtn.textContent = v.used ? (lang === "de" ? "Verbraucht" : "Used") : lang === "de" ? "Als benutzt markieren" : "Mark used";
+              markBtn.disabled = Boolean(v.used);
+              markBtn.addEventListener("click", () => {
+                v.used = true;
+                saveProfile();
+                openVaultModal();
+              });
+
+              vRow.appendChild(info);
+              vRow.appendChild(markBtn);
+              container.appendChild(vRow);
+            });
+          }
+        });
+      }
+
+      function buildPassportCode() {
+        const payload = {
+          xp: profile.xp,
+          level: profile.level,
+          streak: profile.streak,
+          badges: profile.badges,
+          completedLessons: profile.completedLessons,
+          perkCoins: profile.perkCoins
+        };
+        return "EXP-" + btoa(JSON.stringify(payload));
+      }
+
+      function openPassportModal() {
+        openModal(t("passportTitle"), (container) => {
+          const accPct =
+            profile.totalAttempts > 0 ? Math.round((profile.correctAttempts / profile.totalAttempts) * 100) : 100;
+          const geoCompleted = TOPICS.filter((tp) => profile.completedLessons.includes(tp.id));
+
+          const summaryCard = document.createElement("div");
+          summaryCard.className = "p-4 rounded-xl bg-slate-950/85 border border-slate-800 mb-4 space-y-2 text-xs sm:text-sm";
+
+          const statsLine = document.createElement("div");
+          statsLine.className = "font-mono-num font-bold text-cyan-300";
+          statsLine.textContent =
+            lang === "de"
+              ? `Level ${profile.level} · ${fmtUi(profile.xp)} XP · Genauigkeit: ${accPct}% (${profile.correctAttempts}/${profile.totalAttempts}) · Abzeichen: ${profile.badges.length}`
+              : `Level ${profile.level} · ${fmtUi(profile.xp)} XP · Accuracy: ${accPct}% (${profile.correctAttempts}/${profile.totalAttempts}) · Badges: ${profile.badges.length}`;
+
+          const topicsLine = document.createElement("div");
+          topicsLine.className = "text-slate-200";
+          const namesStr =
+            geoCompleted.length > 0
+              ? geoCompleted.map((tp) => (lang === "de" ? tp.titleDe : tp.titleEn)).join(", ")
+              : lang === "de"
+                ? "Noch keines"
+                : "None yet";
+          topicsLine.textContent =
+            (lang === "de" ? `Abgeschlossene Geo-Themen (${geoCompleted.length}/${TOPICS.length}): ` : `Completed Geo Topics (${geoCompleted.length}/${TOPICS.length}): `) +
+            namesStr;
+
+          summaryCard.appendChild(statsLine);
+          summaryCard.appendChild(topicsLine);
+          container.appendChild(summaryCard);
+
+          const ta = document.createElement("textarea");
+          ta.rows = 3;
+          ta.className = "w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-cyan-200 font-mono-num text-xs mb-3 no-print";
+          ta.value = buildPassportCode();
+          container.appendChild(ta);
+
+          const btnRow = document.createElement("div");
+          btnRow.className = "flex flex-wrap gap-2 no-print";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-xs";
+          copyBtn.textContent = t("copyCode");
+          copyBtn.addEventListener("click", () => {
+            ta.select();
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(ta.value);
+              } else {
+                document.execCommand("copy");
+              }
+            } catch (_) {}
+            showDeltaPopup(t("copiedMsg"), "text-cyan-300");
+          });
+
+          const importBtn = document.createElement("button");
+          importBtn.type = "button";
+          importBtn.className = "px-4 py-2 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs";
+          importBtn.textContent = t("importCode");
+          importBtn.addEventListener("click", () => {
+            const raw = ta.value.trim();
+            if (!raw.startsWith("EXP-")) return;
+            try {
+              const obj = JSON.parse(atob(raw.slice(4)));
+              if (obj && typeof obj === "object" && typeof obj.xp === "number" && Number.isFinite(obj.xp) && Array.isArray(obj.badges)) {
+                profile.xp = Math.max(0, obj.xp);
+                profile.level = computeLevelFromXp(profile.xp);
+                profile.streak = typeof obj.streak === "number" && Number.isFinite(obj.streak) ? Math.max(0, obj.streak) : profile.streak;
+                profile.badges = obj.badges.filter((b) => typeof b === "string");
+                if (Array.isArray(obj.completedLessons)) {
+                  profile.completedLessons = obj.completedLessons.filter((c) => typeof c === "string");
+                }
+                if (typeof obj.perkCoins === "number" && Number.isFinite(obj.perkCoins)) {
+                  profile.perkCoins = Math.max(0, Math.round(obj.perkCoins));
+                }
+                saveProfile();
+                updateHud();
+                renderSkillPath();
+                renderTopicHeader();
+                showDeltaPopup(lang === "de" ? "Wiederhergestellt!" : "Restored!", "text-emerald-300");
+              }
+            } catch (_) {}
+          });
+
+          const printBtn = document.createElement("button");
+          printBtn.type = "button";
+          printBtn.className = "px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs";
+          printBtn.textContent = t("printBtn");
+          printBtn.addEventListener("click", () => {
+            window.print();
+          });
+
+          btnRow.appendChild(copyBtn);
+          btnRow.appendChild(importBtn);
+          btnRow.appendChild(printBtn);
+          container.appendChild(btnRow);
+        });
+      }
+
+      function openBadgesModal() {
+        openModal(t("badgesTitle"), (container) => {
+          const grid = document.createElement("div");
+          grid.className = "grid grid-cols-1 sm:grid-cols-2 gap-2.5";
+
+          BADGE_DEFS.forEach((b) => {
+            const unlocked = profile.badges.includes(b.id);
+            const card = document.createElement("div");
+            card.className =
+              "p-3 rounded-xl border flex items-start gap-2.5 " +
+              (unlocked ? "bg-amber-500/10 border-amber-400/40" : "bg-slate-950/60 border-slate-800 opacity-60");
+
+            const ic = document.createElement("span");
+            ic.className = "text-xl";
+            ic.textContent = b.icon;
+
+            const info = document.createElement("div");
+            const title = document.createElement("div");
+            title.className = "font-bold text-sm text-white";
+            title.textContent = lang === "de" ? b.de : b.en;
+            const desc = document.createElement("div");
+            desc.className = "text-xs text-slate-300";
+            desc.textContent = lang === "de" ? b.descDe : b.descEn;
+            info.appendChild(title);
+            info.appendChild(desc);
+
+            card.appendChild(ic);
+            card.appendChild(info);
+            grid.appendChild(card);
+          });
+
+          container.appendChild(grid);
+        });
+      }
+
+      function openFieldGuideModal() {
+        openModal(t("fieldGuideTitle"), (container) => {
+          const topBar = document.createElement("div");
+          topBar.className = "flex flex-wrap items-center justify-between gap-2 mb-3 no-print";
+
+          const filterGroup = document.createElement("div");
+          filterGroup.className = "flex flex-wrap gap-1.5";
+          filterGroup.setAttribute("role", "group");
+          filterGroup.setAttribute("aria-label", lang === "de" ? "Stufe filtern" : "Filter tier");
+
+          const filters = [
+            { key: "all", label: t("filterAll") },
+            { key: "beginner", label: t("filterBeginner") },
+            { key: "intermediate", label: t("filterIntermediate") },
+            { key: "advanced", label: t("filterAdvanced") }
+          ];
+
+          const listHost = document.createElement("div");
+
+          function renderFilteredTopics() {
+            listHost.innerHTML = "";
+            const filtered =
+              fieldGuideFilter === "all"
+                ? TOPICS
+                : TOPICS.filter((tp) => tp.tier === fieldGuideFilter);
+
+            filtered.forEach((tp) => {
+              const globalIdx = TOPICS.findIndex((item) => item.id === tp.id);
+              const row = document.createElement("div");
+              row.className = "p-3 rounded-xl bg-slate-950/80 border border-slate-800 mb-2 space-y-1";
+
+              const head = document.createElement("div");
+              head.className = "font-bold text-sm text-cyan-300";
+              head.textContent = `${globalIdx + 1}. ${tp.titleEn} / ${tp.titleDe}`;
+
+              const note = document.createElement("div");
+              note.className = "text-xs text-slate-200";
+              note.textContent = `EN: ${tp.guideEn} | DE: ${tp.guideDe}`;
+
+              row.appendChild(head);
+              row.appendChild(note);
+              listHost.appendChild(row);
+            });
+          }
+
+          filters.forEach((f) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            const active = fieldGuideFilter === f.key;
+            b.className =
+              "px-3 py-1.5 rounded-xl text-xs font-extrabold transition border " +
+              (active
+                ? "bg-cyan-400 text-slate-950 border-cyan-300"
+                : "bg-slate-900 text-slate-300 hover:text-white border-slate-700");
+            b.textContent = f.label;
+            b.addEventListener("click", () => {
+              fieldGuideFilter = f.key;
+              openFieldGuideModal();
+            });
+            filterGroup.appendChild(b);
+          });
+
+          const pBtn = document.createElement("button");
+          pBtn.type = "button";
+          pBtn.className = "px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-xs";
+          pBtn.textContent = t("printBtn");
+          pBtn.addEventListener("click", () => window.print());
+
+          topBar.appendChild(filterGroup);
+          topBar.appendChild(pBtn);
+          container.appendChild(topBar);
+          container.appendChild(listHost);
+          renderFilteredTopics();
+        });
+      }
+
+      // =========================================================================
+      // 9. SELF-TEST SUITE: window.runSelfTest() (500 runs per topic x diff)
+      // =========================================================================
+      window.runSelfTest = function () {
+        const problems = [];
+        for (let i = 0; i < TOPICS.length; i++) {
+          const tp = TOPICS[i];
+          if (!tp.id.startsWith("geo_")) {
+            problems.push(`Invalid topic prefix: ${tp.id}`);
+          }
+          for (let d = 1; d <= 3; d++) {
+            for (let run = 0; run < 500; run++) {
+              let q;
+              try {
+                q = tp.makeQuestion(d);
+              } catch (err) {
+                problems.push(`${tp.id} d=${d} run=${run} threw: ${err.message}`);
+                continue;
+              }
+              if (!q || typeof q.en !== "string" || typeof q.de !== "string" || !Array.isArray(q.accept) || q.accept.length === 0) {
+                problems.push(`${tp.id} d=${d} run=${run} missing question fields`);
+                continue;
+              }
+              const allText = `${q.en} ${q.de} ${q.hintEn || ""} ${q.hintDe || ""}`;
+              if (/NaN|undefined|Infinity/.test(allText)) {
+                problems.push(`${tp.id} d=${d} run=${run} contains NaN/undefined/Infinity`);
+              }
+              if (!q.en.trim() || !q.de.trim()) {
+                problems.push(`${tp.id} d=${d} run=${run} empty prompt`);
+              }
+              const firstAccept = String(q.accept[0]);
+              if (!checkAnswer(firstAccept, q)) {
+                problems.push(`${tp.id} d=${d} run=${run} accept[0]="${firstAccept}" rejected by checkAnswer`);
+              }
+              if (Array.isArray(q.choices) && q.choices.length > 0) {
+                if (q.choices.length < 2) {
+                  problems.push(`${tp.id} d=${d} run=${run} fewer than 2 choices`);
+                }
+                const lbl = (ch, L) => (ch && typeof ch === "object" ? ch[L] : String(ch));
+                const matches = q.choices.filter((ch) => checkAnswer(lbl(ch, "en"), q));
+                const matchesDe = q.choices.filter((ch) => checkAnswer(lbl(ch, "de"), q));
+                if (matchesDe.length !== 1) problems.push(`${tp.id} d=${d} run=${run} German choices: ${matchesDe.length} correct`);
+                if (matches.length !== 1) {
+                  problems.push(`${tp.id} d=${d} run=${run} expected 1 matching choice, got ${matches.length}`);
+                }
+              }
+            }
+          }
+        }
+        return problems.length === 0 ? "ALL OK" : problems;
+      };
+
+      // =========================================================================
+      // 10. INITIALIZATION & EVENT WIRING
+      // =========================================================================
+      function renderAll() {
+        updateHud();
+        renderSkillPath();
+        renderTopicHeader();
+        if (currentTab === "visual") renderVisualLab();
+        if (currentTab === "mastery") renderMastery();
+        if (currentTab === "boss") renderBossRound();
+        if (currentTab === "game") renderExpedition();
+      }
+
+      document.getElementById("lang-en").addEventListener("click", () => {
+        if (lang !== "en") {
+          lang = "en";
+          awardBadge("bilingual_brain");
+          renderAll();
+        }
+      });
+
+      document.getElementById("lang-de").addEventListener("click", () => {
+        if (lang !== "de") {
+          lang = "de";
+          awardBadge("bilingual_brain");
+          renderAll();
+        }
+      });
+
+      [1, 2, 3].forEach((d) => {
+        document.getElementById("diff-" + d).addEventListener("click", () => {
+          difficulty = d;
+          startNewMasterySet();
+          expeditionState.stops = [];
+          renderAll();
+        });
+      });
+
+      document.getElementById("tab-visual").addEventListener("click", () => switchTab("visual"));
+      document.getElementById("tab-mastery").addEventListener("click", () => switchTab("mastery"));
+      document.getElementById("tab-boss").addEventListener("click", () => switchTab("boss"));
+      document.getElementById("tab-game").addEventListener("click", () => switchTab("game"));
+
+      document.getElementById("btn-go-mastery").addEventListener("click", () => switchTab("mastery"));
+      document.getElementById("btn-new-mastery").addEventListener("click", () => {
+        startNewMasterySet();
+        renderMastery();
+      });
+
+      document.getElementById("btn-open-fieldguide").addEventListener("click", openFieldGuideModal);
+      document.getElementById("btn-open-vault").addEventListener("click", openVaultModal);
+      document.getElementById("btn-open-passport").addEventListener("click", openPassportModal);
+      document.getElementById("btn-open-badges").addEventListener("click", openBadgesModal);
+      document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+      document.getElementById("modal-backdrop").addEventListener("click", (ev) => {
+        if (ev.target === document.getElementById("modal-backdrop")) closeModal();
+      });
+
+      if (!profile.visitedNodes.includes(currentTopicId)) {
+        profile.visitedNodes.push(currentTopicId);
+        saveProfile();
+      }
+      startNewMasterySet();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
-  "name": "LearnQuest Vault – Math & German | Lern-Tresor",
-  "short_name": "LearnQuest",
-  "description": "Math plus German language and grammar with real-world examples. Works offline. EN | DE.",
+  "name": "DeutschQuest – Deutsch-Tresor",
+  "short_name": "DeutschQuest",
+  "description": "German language and grammar from greetings to the passive voice, with real-world examples. Works offline. EN | DE.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
