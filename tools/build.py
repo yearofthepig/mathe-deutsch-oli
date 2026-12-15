@@ -41,15 +41,21 @@ OUT = arg_value("--out", ROOT)
 APPS = [
     {
         "src": "mathquest-vault.html", "offline": "mathquest-vault-offline.html",
-        "dir": "mathquest-webapp", "slug": "mathquest",
+        "dir": "mathquest-webapp", "slug": "mathquest", "sub": "math",
         "name": "MathQuest Vault – Mathe-Tresor", "short": "MathQuest",
         "desc": "Learn arithmetic with real-world examples. Works offline. EN | DE.",
     },
     {
         "src": "learnquest-german.html", "offline": "learnquest-german-offline.html",
-        "dir": "learnquest-webapp", "slug": "learnquest",
+        "dir": "learnquest-webapp", "slug": "learnquest", "sub": "german",
         "name": "LearnQuest Vault – Math & German | Lern-Tresor", "short": "LearnQuest",
         "desc": "Math plus German language and grammar with real-world examples. Works offline. EN | DE.",
+    },
+    {
+        "src": "mathquest-plus.html", "offline": "mathquest-plus-offline.html",
+        "dir": "mathquest-plus-webapp", "slug": "mathquestplus", "sub": "math-plus",
+        "name": "MathQuest Plus – Mathe-Tresor Plus", "short": "MathQuest+",
+        "desc": "Intermediate maths for ages 9 to 13: algebra, geometry, data and a city planner game. Works offline. EN | DE.",
     },
 ]
 
@@ -68,7 +74,7 @@ def make_offline_html(cfg):
     src = read(os.path.join(ROOT, cfg["src"]))
     tw = read(TAILWIND)
     out = src.replace('<script src="https://cdn.tailwindcss.com"></script>', "<script>\n" + tw + "\n</script>")
-    out = re.sub(r"\s*@import url\('https://fonts\.googleapis\.com[^;]*;", "", out)
+    out = re.sub(r"\s*@import url\('https://fonts\.googleapis\.com[^']*'\);", "", out)
     out = out.replace("'Fredoka', sans-serif", "'Trebuchet MS', 'Segoe UI', system-ui, sans-serif")
     out = out.replace("font-family: 'Nunito', sans-serif;", "font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;")
     out = out.replace("'JetBrains Mono', monospace;", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;")
@@ -248,6 +254,7 @@ LANDING = """<!DOCTYPE html>
     <p>Learn with real-world examples. Works offline once opened. English | Deutsch.</p>
     <div class="cards">
       <a class="card" href="math/"><div class="icon">➗</div><div class="title">MathQuest Vault</div><div>Arithmetic, fractions, decimals, negatives, ratios, a shop-till game and boss rounds. Grades 5 to 6.</div></a>
+      <a class="card" href="math-plus/"><div class="icon">📐</div><div class="title">MathQuest Plus</div><div>Intermediate maths for ages 9 to 13: large numbers, fractions, percentages, angles, algebra, equations, statistics, probability and a city planner game.</div></a>
       <a class="card" href="german/"><div class="icon">🇩🇪</div><div class="title">LearnQuest: Math &amp; German</div><div>Everything in MathQuest plus German vocabulary and grammar, from greetings to the passive voice.</div></a>
     </div>
     <p class="small">Tip: open an app once while online, then use "Install app" (Chrome / Edge) or Share, then "Add to Home Screen" (iPhone / iPad).</p>
@@ -262,8 +269,8 @@ def make_docs():
     if os.path.isdir(docs):
         shutil.rmtree(docs)
     os.makedirs(docs)
-    for cfg, sub in zip(APPS, ("math", "german")):
-        shutil.copytree(os.path.join(OUT, cfg["dir"]), os.path.join(docs, sub))
+    for cfg in APPS:
+        shutil.copytree(os.path.join(OUT, cfg["dir"]), os.path.join(docs, cfg["sub"]))
     write(os.path.join(docs, "index.html"), LANDING % ())
     write(os.path.join(docs, ".nojekyll"), "")
 

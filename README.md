@@ -3,6 +3,7 @@
 Two offline-first learning web apps for ages 10 to 12 (Grades 5 and 6). Everything is bilingual (EN | DE), earns XP, Perk Coins and badges, and works without an internet connection once opened.
 
 - **MathQuest Vault** (`mathquest-vault.html`): addition, subtraction, multiplication, division, fractions, rounding, decimals, negative numbers, ratios, factors and multiples, a shop-till game and boss rounds.
+- **MathQuest Plus** (`mathquest-plus.html`): intermediate maths for ages 9 to 13, from large numbers and written methods to algebra, equations, statistics and probability, with a city planner game.
 - **LearnQuest: Math & German** (`learnquest-german.html`): everything above plus 14 German topics from greetings to separable verbs, the dative case, Konjunktiv II and the passive voice.
 
 ## Use it

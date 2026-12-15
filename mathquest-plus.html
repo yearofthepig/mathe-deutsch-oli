@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070d1a" />
+  <title>MathQuest Plus · Mathe-Tresor Plus</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap');
+    :root {
+      --bg-base: #070d1a;
+      --bg-card: #13203a;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --text-main: #f1f5f9;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 0%, rgba(34, 211, 238, 0.12), transparent 42%),
+                  radial-gradient(circle at 88% 10%, rgba(52, 211, 153, 0.10), transparent 38%),
+                  var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Nunito', sans-serif;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+    .font-display { font-family: 'Fredoka', sans-serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    button, [role="button"] { touch-action: manipulation; min-height: 40px; -webkit-tap-highlight-color: transparent; }
+    button:disabled { cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+    input[type="range"] { accent-color: var(--cyan); height: 28px; cursor: pointer; width: 100%; }
+    @media (pointer: coarse) {
+      input[type="range"] { height: 36px; }
+      input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; }
+      input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; }
+    }
+    input[type="text"], input[type="number"], input[type="password"], textarea { font-size: 16px; user-select: text; }
+    .panel-glass { background: rgba(14, 23, 42, 0.88); border: 1px solid var(--border-subtle); backdrop-filter: blur(10px); }
+    .card-surface { background: var(--bg-card); border: 1px solid var(--border-subtle); }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(8px) scale(0.95); }
+      20% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1.03); }
+    }
+    .float-delta { animation: floatUp 1.35s ease-out forwards; pointer-events: none; }
+    @keyframes badgePop {
+      0% { opacity: 0; transform: translateX(30px) scale(0.92); }
+      15% { opacity: 1; transform: translateX(0) scale(1); }
+      85% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+    }
+    .badge-toast { animation: badgePop 3.6s ease-in-out forwards; }
+    .custom-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div id="floating-deltas" class="fixed top-20 right-4 z-50 flex flex-col items-end gap-2 pointer-events-none" aria-live="polite"></div>
+  <div id="badge-toast-container" class="fixed bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm" aria-live="polite"></div>
+
+  <!-- Sticky HUD Header -->
+  <header class="sticky top-0 z-30 panel-glass border-b border-slate-700/70 px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 font-display font-bold text-lg flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20" aria-hidden="true">M²</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="app-title" class="font-display font-bold text-base sm:text-lg tracking-tight text-white truncate">MathQuest Plus</h1>
+            <span id="hud-rank-badge" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">Lv.1 Explorer</span>
+          </div>
+          <div class="flex items-center gap-2 mt-1">
+            <div class="w-28 sm:w-40 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+              <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="hud-xp-text" class="text-xs font-mono-num text-slate-300">0 XP</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-xs sm:text-sm font-bold" title="Streak">
+          <span aria-hidden="true">🔥</span><span id="hud-streak" class="font-mono-num text-amber-300">0</span>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-xs sm:text-sm font-bold" title="Perk Coins">
+          <span aria-hidden="true">🪙</span><span id="hud-coins" class="font-mono-num text-emerald-300">60</span>
+        </div>
+        <button id="btn-open-badges" type="button" aria-label="Badges" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-violet-300 transition">
+          <span aria-hidden="true">🏅</span><span id="hud-badges-count" class="font-mono-num">0</span>
+        </button>
+        <button id="btn-open-vault" type="button" aria-label="Reward Vault" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-extrabold transition">
+          <span aria-hidden="true">🎁</span> <span id="hud-vault-label">Vault</span>
+        </button>
+        <button id="btn-open-passport" type="button" aria-label="Passport" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-extrabold transition">
+          <span aria-hidden="true">🛂</span> <span id="hud-passport-label">Passport</span>
+        </button>
+        <div class="flex rounded-xl bg-slate-950 p-0.5 border border-slate-700" role="group" aria-label="Language toggle">
+          <button id="lang-en" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-cyan-400 text-slate-950">EN</button>
+          <button id="lang-de" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white">DE</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Skill Path -->
+    <aside class="lg:col-span-4 xl:col-span-3 panel-glass rounded-2xl p-3.5 sm:p-4 lg:sticky lg:top-20">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="skill-path-heading" class="font-display font-bold text-base text-cyan-300">Skill Path</h2>
+        <span id="completed-counter" class="text-xs font-mono-num px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0/16</span>
+      </div>
+      <div class="mb-3.5">
+        <div id="diff-label" class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Difficulty</div>
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800" role="group" aria-label="Difficulty">
+          <button id="diff-1" type="button" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center">Starter</button>
+          <button id="diff-2" type="button" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center">Challenger</button>
+          <button id="diff-3" type="button" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center">Expert</button>
+        </div>
+        <p id="diff-desc" class="text-[11px] text-slate-400 mt-1.5"></p>
+      </div>
+      <nav id="topic-list" aria-label="Topics" class="space-y-4 max-h-[62vh] overflow-y-auto custom-scroll pr-1"></nav>
+    </aside>
+
+    <!-- Workspace -->
+    <section class="lg:col-span-8 xl:col-span-9 space-y-4 min-w-0">
+      <div class="panel-glass rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap mb-1">
+              <span id="topic-tier-pill" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Beginner</span>
+              <span id="vocab-bridge-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/30">Vocab Bridge</span>
+            </div>
+            <h2 id="topic-title" class="font-display font-bold text-xl sm:text-2xl text-white">Topic</h2>
+          </div>
+          <span id="topic-mastery-badge" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">In Progress</span>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-3.5" role="tablist">
+          <button id="tab-visual" type="button" role="tab" aria-selected="true" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition">1. Real-World Visual</button>
+          <button id="tab-mastery" type="button" role="tab" aria-selected="false" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition">2. Mastery Check</button>
+          <button id="tab-boss" type="button" role="tab" aria-selected="false" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition">3. Boss Round</button>
+          <button id="tab-game" type="button" role="tab" aria-selected="false" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition">🏙️ City Planner</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: VISUAL -->
+      <div id="panel-visual" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2 card-surface rounded-2xl p-4 sm:p-5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 mb-1.5" id="story-label">Real-Life Story</div>
+            <p id="topic-story" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+          </div>
+          <div class="card-surface rounded-2xl p-4 sm:p-5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-2" id="uses-label">Where you will use this</div>
+            <ul id="topic-uses" class="space-y-2 text-xs sm:text-sm text-slate-200 list-disc pl-4"></ul>
+          </div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 id="lab-heading" class="font-display font-bold text-lg text-white">Interactive Lab</h3>
+            <span id="lab-live-readout" class="text-xs font-mono-num px-3 py-1 rounded-full bg-slate-900 text-cyan-300 border border-cyan-500/30"></span>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+            <div id="lab-controls" class="xl:col-span-5 space-y-3 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800"></div>
+            <div class="xl:col-span-7 bg-slate-950/90 p-3 rounded-xl border border-slate-800 flex items-center justify-center">
+              <canvas id="topic-canvas" width="560" height="310" class="w-full max-w-[560px] h-auto rounded-lg" role="img" aria-label="Interactive diagram"></canvas>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+            <p id="lab-tip" class="text-xs sm:text-sm text-slate-300"></p>
+            <button id="btn-go-mastery" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-sm shadow hover:brightness-105 transition">Start Mastery Check →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MASTERY -->
+      <div id="panel-mastery" class="card-surface rounded-2xl p-4 sm:p-5 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h3 id="mastery-title" class="font-display font-bold text-xl text-white">Mastery Check</h3>
+            <p id="mastery-subtitle" class="text-xs sm:text-sm text-slate-400"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="mastery-progress-pill" class="text-xs font-mono-num px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-cyan-300">Q 1 / 3</span>
+            <button id="btn-new-mastery" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-slate-200 transition">New Set</button>
+          </div>
+        </div>
+        <div id="mastery-body" class="mt-4"></div>
+      </div>
+
+      <!-- TAB 3: BOSS -->
+      <div id="panel-boss" class="card-surface rounded-2xl p-4 sm:p-5 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h3 id="boss-title" class="font-display font-bold text-xl text-rose-300">Boss Round</h3>
+            <p id="boss-subtitle" class="text-xs sm:text-sm text-slate-400"></p>
+          </div>
+          <div id="boss-hearts" class="flex items-center gap-1 text-lg" aria-label="Hearts">❤️❤️❤️</div>
+        </div>
+        <div id="boss-body" class="mt-4"></div>
+      </div>
+
+      <!-- TAB 4: CITY PLANNER -->
+      <div id="panel-game" class="card-surface rounded-2xl p-4 sm:p-5 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h3 id="game-title" class="font-display font-bold text-xl text-emerald-300">City Planner</h3>
+            <p id="game-subtitle" class="text-xs sm:text-sm text-slate-400"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="game-round-pill" class="text-xs font-mono-num px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-emerald-300">Round 1 / 5</span>
+            <span id="game-score-pill" class="text-xs font-mono-num px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200">Score: 0</span>
+          </div>
+        </div>
+        <div id="game-body" class="mt-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="panel-glass w-full max-w-2xl rounded-2xl p-5 sm:p-6 border border-slate-700 max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <h2 id="modal-title" class="font-display font-bold text-xl text-white">Modal</h2>
+        <button id="btn-close-modal" type="button" aria-label="Close" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold text-sm">✕</button>
+      </div>
+      <div id="modal-content" class="mt-4"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. SHARED PROGRESS CONTRACT (identical to the other LearnQuest apps)
+      // =========================================================================
+      const STORAGE_KEY = "edu_explorer_profile_v1";
+      const PARENT_PIN = "1234";
+
+      // Same rewards (ids, costs, caps, streak requirements) as MathQuest Vault and LearnQuest
+      const DEFAULT_REWARDS = [
+        { id: "extra_30_screen", icon: "🎮", en: "+30 Min Story / Game / Screen Time", de: "+30 Min. Geschichte / Spiel / Bildschirmzeit",
+          descEn: "Add 30 extra minutes to your weekend game, audiobook, or screen budget.", descDe: "30 Minuten extra für dein Spiel-, Hörbuch- oder Bildschirmzeit-Konto.", cost: 120, monthlyCap: 4, streakReq: 0 },
+        { id: "mom_massage", icon: "💆", en: "+1 Relaxing Massage from Mom (10 Min)", de: "+1 Entspannungs-Massage von Mama (10 Min.)",
+          descEn: "A 10-minute shoulder or back massage after homework or before bedtime.", descDe: "10 Minuten Schulter- oder Rückenmassage nach den Hausaufgaben oder vorm Schlafen.", cost: 240, monthlyCap: 3, streakReq: 3 },
+        { id: "dinner_pick", icon: "🍕", en: "Chef's Choice: Pick Family Dinner", de: "Chefkoch-Wahl: Familien-Abendessen aussuchen",
+          descEn: "Choose what the family cooks or orders for dinner this week.", descDe: "Entscheide, was diese Woche für die Familie gekocht oder bestellt wird.", cost: 350, monthlyCap: 2, streakReq: 4 },
+        { id: "movie_month", icon: "🎬", en: "+1 Movie Pick for the Month", de: "+1 Film-Wahl für den Monat",
+          descEn: "Pick the featured family movie night film (popcorn included!).", descDe: "Suche den Hauptfilm für den Familien-Filmabend aus (inklusive Popcorn!).", cost: 550, monthlyCap: 1, streakReq: 5 }
+      ];
+
+      const DEFAULT_PROFILE = {
+        xp: 0, level: 1, streak: 0, badges: [], completedLessons: [], perkCoins: 60,
+        totalAttempts: 0, correctAttempts: 0, visitedNodes: [], bossesDefeated: [],
+        rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)), vouchers: []
+      };
+
+      const LEVELS = [
+        { level: 1, minXp: 0, nextXp: 250, en: "Explorer", de: "Entdecker" },
+        { level: 2, minXp: 250, nextXp: 600, en: "Investigator", de: "Forscher" },
+        { level: 3, minXp: 600, nextXp: 1200, en: "Specialist", de: "Spezialist" },
+        { level: 4, minXp: 1200, nextXp: 1200, en: "Master", de: "Meister" }
+      ];
+
+      // Shared badge ids keep the same meaning as in the other apps
+      const BADGE_DEFS = [
+        { id: "first_exp", icon: "🔬", en: "First Experiment", de: "Erstes Experiment", descEn: "Move a slider in any topic", descDe: "Bewege einen Regler in einem Thema" },
+        { id: "bilingual_brain", icon: "🌍", en: "Bilingual Brain", de: "Zwei-Sprachen-Ass", descEn: "Switch between English and German", descDe: "Wechsle zwischen Englisch und Deutsch" },
+        { id: "streak_master", icon: "🔥", en: "Streak Master", de: "Serien-Profi", descEn: "Reach a 4-answer streak", descDe: "Erreiche eine 4er-Antwortserie" },
+        { id: "subject_explorer", icon: "🧭", en: "Subject Explorer", de: "Fach-Entdecker", descEn: "Complete a Mastery Check", descDe: "Schließe einen Wissens-Check ab" },
+        { id: "perfectionist", icon: "💎", en: "Perfectionist", de: "Fehlerfrei", descEn: "Finish a Mastery Check with 0 mistakes", descDe: "Beende einen Wissens-Check ohne Fehler" },
+        { id: "vault_redeemer", icon: "🎁", en: "Reward Earner", de: "Belohnungs-Sammler", descEn: "Redeem a family reward voucher", descDe: "Löse einen Familien-Gutschein ein" },
+        { id: "boss_slayer", icon: "👹", en: "Boss Slayer", de: "Boss-Bezwinger", descEn: "Beat a topic Boss Round", descDe: "Besiege eine Boss-Runde" },
+        { id: "m2_algebra_ace", icon: "⚖️", en: "Algebra Ace", de: "Algebra-Ass", descEn: "Complete Expressions and Equations", descDe: "Schließe Terme und Gleichungen ab" },
+        { id: "m2_geometry_guru", icon: "📐", en: "Geometry Guru", de: "Geometrie-Profi", descEn: "Complete Angles, Area, Coordinates and Volume", descDe: "Schließe Winkel, Fläche, Koordinaten und Volumen ab" },
+        { id: "m2_data_detective", icon: "📊", en: "Data Detective", de: "Daten-Detektiv", descEn: "Complete Statistics and Probability", descDe: "Schließe Statistik und Wahrscheinlichkeit ab" }
+      ];
+
+      function computeLevelFromXp(xp) {
+        if (xp >= 1200) return 4;
+        if (xp >= 600) return 3;
+        if (xp >= 250) return 2;
+        return 1;
+      }
+
+      function safeReadProfile() {
+        let parsed = {};
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const obj = JSON.parse(raw);
+            if (obj && typeof obj === "object" && !Array.isArray(obj)) parsed = obj;
+          }
+        } catch (_) { parsed = {}; }
+        // Keep every unknown field so other apps' data is never lost
+        const m = Object.assign({}, DEFAULT_PROFILE, parsed);
+        ["badges", "completedLessons", "visitedNodes", "bossesDefeated", "vouchers"].forEach((k) => {
+          m[k] = Array.isArray(m[k]) ? m[k].slice() : [];
+        });
+        const rewardsOk = Array.isArray(m.rewards) && m.rewards.length > 0 && m.rewards.every((r) => r && r.id && r.en && typeof r.cost === "number");
+        if (!rewardsOk) m.rewards = JSON.parse(JSON.stringify(DEFAULT_REWARDS));
+        const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+        m.xp = Math.max(0, num(m.xp, 0));
+        m.streak = Math.max(0, Math.floor(num(m.streak, 0)));
+        m.perkCoins = Math.max(0, Math.round(num(m.perkCoins, 60)));
+        m.totalAttempts = Math.max(0, Math.floor(num(m.totalAttempts, 0)));
+        m.correctAttempts = Math.max(0, Math.floor(num(m.correctAttempts, 0)));
+        m.level = computeLevelFromXp(m.xp);
+        return m;
+      }
+
+      let profile = safeReadProfile();
+
+      function saveProfile() {
+        profile.level = computeLevelFromXp(profile.xp);
+        try {
+          let base = {};
+          const existingRaw = localStorage.getItem(STORAGE_KEY);
+          if (existingRaw) {
+            const parsed = JSON.parse(existingRaw);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) base = parsed;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, base, profile)));
+        } catch (_) { /* sandboxed: keep in memory */ }
+      }
+
+      // =========================================================================
+      // 2. UI DICTIONARY (EN / DE)
+      // =========================================================================
+      const I18N = {
+        en: {
+          appTitle: "MathQuest Plus", skillPath: "Skill Path", difficulty: "Difficulty",
+          diff1: "Starter", diff2: "Challenger", diff3: "Expert",
+          diffDesc1: "Level 1 · 1× XP · friendly numbers",
+          diffDesc2: "Level 2 · 1.5× XP · more steps and trickier numbers",
+          diffDesc3: "Level 3 · 2× XP · harder tasks plus a multi-step question",
+          tierBeginner: "🌱 Beginner (ages 9–10)", tierIntermediate: "🌿 Intermediate (ages 10–12)", tierAdvanced: "🌳 Advanced (ages 12–13)",
+          vocabBridge: "Vocabulary Bridge", mastered: "Mastered ✓", notMastered: "In Progress",
+          tabVisual: "1. Real-World Visual", tabMastery: "2. Mastery Check", tabBoss: "3. Boss Round", tabGame: "🏙️ City Planner",
+          storyLabel: "Real-Life Story", usesLabel: "Where you will use this", labHeading: "Interactive Lab",
+          startMastery: "Start Mastery Check →", masteryTitle: "Mastery Check",
+          masterySub: "Work it out step by step. A hint lowers this question's coins by 20 %.",
+          newSet: "New Set", hintBtn: "💡 Hint (−20 % coins)", checkBtn: "Check Answer", nextBtn: "Next →",
+          multiTag: "Multi-step problem",
+          bossTitle: "Boss Round · 3 Hearts", bossSub: "4 Expert questions, no hints. Lose all 3 hearts and the Boss wins.",
+          bossLocked: "Complete this topic's Mastery Check first to unlock the Boss Round.",
+          bossWon: "Boss defeated! You proved your mastery.", bossLost: "Out of hearts! Study the visual and try again.",
+          retryBoss: "Fight again",
+          gameTitle: "City Planner", gameSub: "Design a park: hit the target area and perimeter, stay inside the discounted budget and find the mean number of visitors.",
+          vaultTitle: "Family Reward Vault", passportTitle: "Explorer Passport", badgesTitle: "Trophy Case",
+          answerPh: "Type your answer…", correct: "Correct! Well worked out.",
+          wrong: "Not quite. Expected", howFix: "How to fix it:"
+        },
+        de: {
+          appTitle: "Mathe-Tresor Plus", skillPath: "Lernpfad", difficulty: "Schwierigkeit",
+          diff1: "Einsteiger", diff2: "Fortgeschritten", diff3: "Profi",
+          diffDesc1: "Level 1 · 1× XP · freundliche Zahlen",
+          diffDesc2: "Level 2 · 1,5× XP · mehr Schritte und knifflige Zahlen",
+          diffDesc3: "Level 3 · 2× XP · schwerere Aufgaben plus eine Mehrschritt-Aufgabe",
+          tierBeginner: "🌱 Anfänger (9–10 J.)", tierIntermediate: "🌿 Mittelstufe (10–12 J.)", tierAdvanced: "🌳 Fortgeschrittene (12–13 J.)",
+          vocabBridge: "Wörter-Brücke", mastered: "Gemeistert ✓", notMastered: "Offen",
+          tabVisual: "1. Alltags-Beispiel", tabMastery: "2. Wissens-Check", tabBoss: "3. Boss-Runde", tabGame: "🏙️ Stadtplaner",
+          storyLabel: "Alltagsgeschichte", usesLabel: "Hier brauchst du das im Alltag", labHeading: "Interaktives Labor",
+          startMastery: "Wissens-Check starten →", masteryTitle: "Wissens-Check",
+          masterySub: "Rechne Schritt für Schritt. Ein Tipp senkt die Münzen dieser Aufgabe um 20 %.",
+          newSet: "Neue Aufgaben", hintBtn: "💡 Tipp (−20 % Münzen)", checkBtn: "Prüfen", nextBtn: "Weiter →",
+          multiTag: "Mehrschritt-Aufgabe",
+          bossTitle: "Boss-Runde · 3 Herzen", bossSub: "4 Profi-Fragen, keine Tipps. Verlierst du alle 3 Herzen, gewinnt der Boss.",
+          bossLocked: "Schließe zuerst den Wissens-Check dieses Themas ab, um die Boss-Runde freizuschalten.",
+          bossWon: "Boss besiegt! Starke Leistung.", bossLost: "Keine Herzen mehr! Schau dir das Beispiel an und versuch es noch einmal.",
+          retryBoss: "Noch einmal kämpfen",
+          gameTitle: "Stadtplaner", gameSub: "Plane einen Park: Triff Fläche und Umfang, bleib im rabattierten Budget und berechne den Mittelwert der Besucher.",
+          vaultTitle: "Familien-Belohnungstresor", passportTitle: "Entdecker-Reisepass", badgesTitle: "Trophäenschrank",
+          answerPh: "Antwort eingeben …", correct: "Richtig! Gut gerechnet.",
+          wrong: "Noch nicht ganz. Erwartet", howFix: "So geht es:"
+        }
+      };
+
+      let lang = "en";
+      let difficulty = 1;
+      let currentTopicId = "m2_placevalue";
+      let currentTab = "visual";
+
+      function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+
+      // =========================================================================
+      // 3. NUMBERS, RANDOMNESS & ANSWER MATCHING
+      // =========================================================================
+      // Formats a number for a given language: thousands separators from 10,000 / 10.000,
+      // decimal point in English and decimal comma in German.
+      function fmtNum(n, decimals, L) {
+        const lg = L || lang;
+        if (!Number.isFinite(n)) return String(n);
+        let s = decimals == null ? String(Math.round(n * 1000) / 1000) : Number(n.toFixed(decimals)).toString();
+        const neg = s.charAt(0) === "-";
+        if (neg) s = s.slice(1);
+        let [ip, dp] = s.split(".");
+        if (ip.length > 4) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, lg === "de" ? "." : ",");
+        return (neg ? "−" : "") + ip + (dp ? (lg === "de" ? "," : ".") + dp : "");
+      }
+      const fE = (n, d) => fmtNum(n, d, "en");
+      const fD = (n, d) => fmtNum(n, d, "de");
+
+      function randInt(min, max) {
+        const lo = Math.ceil(min), hi = Math.floor(max);
+        return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+      }
+      function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+      function shuffle(arr) {
+        const c = arr.slice();
+        for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+        return c;
+      }
+
+      // Returns every plausible numeric reading of what the learner typed.
+      // "1,5" and "1.5" → 1.5; "300.000" / "300,000" → 300000 (and 300 as a decimal reading);
+      // "3/4" → 0.75; "−2" → -2.
+      function parseCandidates(raw) {
+        if (typeof raw === "number") return Number.isFinite(raw) ? [raw] : [];
+        let s = String(raw == null ? "" : raw).trim().replace(/[\u2212\u2013]/g, "-").replace(/\s+/g, "");
+        if (!s) return [];
+        const out = [];
+        const push = (v) => { const x = Number(v); if (Number.isFinite(x)) out.push(x); };
+        let m = s.match(/^(-?\d+(?:[.,]\d+)?)\/(-?\d+)$/);
+        if (m) {
+          const den = Number(m[2]);
+          if (den !== 0) push(Number(m[1].replace(",", ".")) / den);
+          return out;
+        }
+        if (/^-?\d{1,3}([.,]\d{3})+([.,]\d+)?$/.test(s)) {
+          const hasDot = s.includes("."), hasComma = s.includes(",");
+          if (hasDot && hasComma) {
+            const dec = s.lastIndexOf(".") > s.lastIndexOf(",") ? "." : ",";
+            const thou = dec === "." ? "," : ".";
+            push(s.split(thou).join("").replace(dec, "."));
+          } else {
+            const sep = hasDot ? "." : ",";
+            const count = s.split(sep).length - 1;
+            push(s.split(sep).join(""));
+            if (count === 1) push(s.replace(sep, "."));
+          }
+          return out;
+        }
+        if (s.includes(",") && s.includes(".")) {
+          const dec = s.lastIndexOf(".") > s.lastIndexOf(",") ? "." : ",";
+          const thou = dec === "." ? "," : ".";
+          push(s.split(thou).join("").replace(dec, "."));
+          return out;
+        }
+        push(s.replace(",", "."));
+        return out;
+      }
+
+      function normalizeText(str) {
+        return String(str || "").toLowerCase().replace(/[\u2212\u2013]/g, "-").replace(/[\s.,!?;:'"()]/g, "");
+      }
+
+      function checkAnswer(userInput, q) {
+        const rawStr = String(userInput == null ? "" : userInput).trim();
+        if (!rawStr) return false;
+        const tol = typeof q.tolerance === "number" ? q.tolerance : 1e-6;
+        const userNums = parseCandidates(rawStr);
+        const userText = normalizeText(rawStr);
+        return (q.accept || []).some((acc) => {
+          const accNums = parseCandidates(acc);
+          if (accNums.length) return userNums.some((u) => Math.abs(u - accNums[0]) <= tol);
+          return userText !== "" && userText === normalizeText(acc);
+        });
+      }
+
+      function gcd(a, b) {
+        let x = Math.abs(Math.round(a)), y = Math.abs(Math.round(b));
+        while (y) { const r = x % y; x = y; y = r; }
+        return x || 1;
+      }
+      function lcm(a, b) { return Math.abs(Math.round(a) * Math.round(b)) / gcd(a, b); }
+      function fracStr(num, den) { return `${num}/${den}`; }
+      // "3x", "x" or "-x" with an optional constant, plus spacing-free variants
+      function linExpr(coef, c) {
+        const xs = coef === 1 ? ["x", "1x"] : coef === -1 ? ["-x", "-1x"] : [`${coef}x`];
+        const out = [];
+        xs.forEach((x) => {
+          if (c === 0) out.push(x);
+          else if (c > 0) { out.push(`${x} + ${c}`); out.push(`${c} + ${x}`); }
+          else { out.push(`${x} - ${Math.abs(c)}`); out.push(`${x} − ${Math.abs(c)}`); }
+        });
+        return out;
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawFractionBar(ctx, x, y, w, h, num, den, color, label) {
+        ctx.fillStyle = "#1e293b";
+        roundRect(ctx, x, y, w, h, 8);
+        ctx.fill();
+        ctx.fillStyle = color;
+        roundRect(ctx, x, y, Math.max(4, (w * num) / den), h, 8);
+        ctx.fill();
+        ctx.strokeStyle = "#0b1324";
+        ctx.lineWidth = 2;
+        for (let i = 1; i < den; i++) {
+          const sx = x + (w * i) / den;
+          ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx, y + h); ctx.stroke();
+        }
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 13px 'JetBrains Mono', monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x + 10, y + h / 2 + 5);
+      }
+
+      function bg(ctx, w, h) { ctx.fillStyle = "#0b1324"; ctx.fillRect(0, 0, w, h); }
+
+      // =========================================================================
+      // 4. SIXTEEN TOPICS (m2_*). makeQuestion(1|2|3) returns an easier,
+      //    medium or harder question type. Mastery sets mix them by level.
+      // =========================================================================
+      const TOPICS = [
+        // ---------------- BEGINNER (ages 9–10) ----------------
+        {
+          id: "m2_placevalue", tier: "beginner",
+          vocabEn: "place value = Stellenwert", vocabDe: "Stellenwert = place value",
+          titleEn: "Large Numbers & Place Value", titleDe: "Große Zahlen & Stellenwert",
+          storyEn: "A stadium holds 84,500 fans and a national park covers 1,250,000 m². Each step to the left in a place-value chart makes a digit worth 10 times more.",
+          storyDe: "Ein Stadion fasst 84.500 Fans und ein Nationalpark ist 1.250.000 m² groß. Jede Stelle weiter links ist im Stellenwert zehnmal so viel wert.",
+          usesEn: ["Reading city populations and stadium attendance figures", "Comparing big distances or budgets without losing a zero", "Rounding large numbers for quick news estimates"],
+          usesDe: ["Einwohner- und Zuschauerzahlen richtig lesen", "Große Summen oder Strecken sicher vergleichen", "Große Zahlen für Nachrichten schnell überschlagen"],
+          tipEn: "Move the sliders to build a number and watch each digit's value.", tipDe: "Bewege die Regler, baue eine Zahl und sieh dir den Wert jeder Ziffer an.",
+          defaults: { millions: 1, hundredK: 2, tenK: 5, thousands: 4 },
+          controls: [
+            { key: "millions", labelEn: "Millions (1,000,000)", labelDe: "Millionen (1.000.000)", min: 0, max: 9, step: 1 },
+            { key: "hundredK", labelEn: "Hundred thousands", labelDe: "Hunderttausender", min: 0, max: 9, step: 1 },
+            { key: "tenK", labelEn: "Ten thousands", labelDe: "Zehntausender", min: 0, max: 9, step: 1 },
+            { key: "thousands", labelEn: "Thousands (1,000)", labelDe: "Tausender (1.000)", min: 0, max: 9, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const val = s.millions * 1000000 + s.hundredK * 100000 + s.tenK * 10000 + s.thousands * 1000;
+            const cols = [
+              { lbl: lang === "de" ? "M" : "M", d: s.millions, v: s.millions * 1000000, c: "#22d3ee" },
+              { lbl: lang === "de" ? "HT" : "HTh", d: s.hundredK, v: s.hundredK * 100000, c: "#34d399" },
+              { lbl: lang === "de" ? "ZT" : "TTh", d: s.tenK, v: s.tenK * 10000, c: "#fbbf24" },
+              { lbl: lang === "de" ? "T" : "Th", d: s.thousands, v: s.thousands * 1000, c: "#a78bfa" }
+            ];
+            const padX = 24, gap = 14, boxW = (w - padX * 2 - gap * 3) / 4;
+            cols.forEach((col, i) => {
+              const x = padX + i * (boxW + gap);
+              ctx.fillStyle = "#13203a"; ctx.strokeStyle = col.c; ctx.lineWidth = 2;
+              roundRect(ctx, x, 28, boxW, 130, 12); ctx.fill(); ctx.stroke();
+              ctx.textAlign = "center";
+              ctx.fillStyle = col.c; ctx.font = "bold 14px Nunito, sans-serif"; ctx.fillText(col.lbl, x + boxW / 2, 54);
+              ctx.fillStyle = "#ffffff"; ctx.font = "800 32px 'JetBrains Mono', monospace"; ctx.fillText(String(col.d), x + boxW / 2, 102);
+              ctx.fillStyle = "#94a3b8"; ctx.font = "600 11px 'JetBrains Mono', monospace"; ctx.fillText(fmtNum(col.v), x + boxW / 2, 136);
+            });
+            ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 16px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText((lang === "de" ? "Gesamtwert: " : "Total value: ") + fmtNum(val), w / 2, 205);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "600 12px Nunito, sans-serif";
+            ctx.fillText(lang === "de" ? "M = Millionen · HT = Hunderttausender · ZT = Zehntausender · T = Tausender" : "M = millions · HTh = hundred thousands · TTh = ten thousands · Th = thousands", w / 2, 240);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const m = randInt(1, 7), hk = randInt(1, 9), tk = randInt(0, 9);
+              const val = m * 1000000 + hk * 100000 + tk * 1000;
+              return {
+                en: `In ${fE(val)}, what is the value of the digit ${hk} in the hundred-thousands place?`,
+                de: `Welchen Wert hat die Ziffer ${hk} an der Hunderttausender-Stelle in ${fD(val)}?`,
+                accept: [hk * 100000], unit: "",
+                hintEn: `Multiply ${hk} by 100,000.`, hintDe: `Multipliziere ${hk} mit 100.000.`
+              };
+            }
+            if (tm === 2) {
+              const base = randInt(2, 8) * 10000;
+              return {
+                en: `A town's budget is €${fE(base)}. A regional project costs 10 times as much. How much is that in €?`,
+                de: `Das Budget einer Stadt beträgt ${fD(base)} €. Ein Projekt der Region kostet 10-mal so viel. Wie viel ist das in €?`,
+                accept: [base * 10], unit: "€",
+                hintEn: "Multiplying by 10 moves every digit one place to the left (add one zero).", hintDe: "Mal 10 rückt jede Ziffer eine Stelle nach links (eine Null anhängen)."
+              };
+            }
+            const m = randInt(1, 6), hk = randInt(2, 8), tk = randInt(3, 9);
+            const total = m * 1000000 + hk * 100000 + tk * 1000;
+            const add = randInt(2, 5) * 10000;
+            return {
+              en: `A city has ${fE(total)} inhabitants. Over ten years, ${fE(add)} more people move in. How many inhabitants are there now?`,
+              de: `Eine Stadt hat ${fD(total)} Einwohner. In zehn Jahren ziehen ${fD(add)} Menschen dazu. Wie viele Einwohner sind es jetzt?`,
+              accept: [total + add], unit: "",
+              hintEn: `Add ${fE(add)} to the ten-thousands place and carry if needed.`, hintDe: `Addiere ${fD(add)} an der Zehntausender-Stelle und übertrage, wenn nötig.`
+            };
+          }
+        },
+        {
+          id: "m2_written", tier: "beginner",
+          vocabEn: "long multiplication = schriftliche Multiplikation", vocabDe: "schriftliche Multiplikation = long multiplication",
+          titleEn: "Written Methods & Long Multiplication", titleDe: "Schriftliche Rechenverfahren",
+          storyEn: "A school orders 24 boxes of notebooks with 36 notebooks in each box. Splitting 24 into 20 + 4 turns one hard calculation into two easy ones: 36 × 4 and 36 × 20.",
+          storyDe: "Eine Schule bestellt 24 Kartons mit je 36 Heften. Zerlegst du 24 in 20 + 4, wird aus einer schweren Rechnung zwei leichte: 36 · 4 und 36 · 20.",
+          usesEn: ["Working out totals for sports kit or class supplies", "Checking receipts without a calculator", "Finding how many items fit on several shelves"],
+          usesDe: ["Gesamtmengen für Sportzeug oder Klassenbedarf berechnen", "Rechnungen ohne Taschenrechner prüfen", "Stückzahlen für mehrere Regale ermitteln"],
+          tipEn: "Change both factors and use the step slider to reveal the partial products.", tipDe: "Ändere beide Faktoren und zeige mit dem Schritt-Regler die Teilprodukte.",
+          defaults: { a: 36, b: 24, step: 2 },
+          controls: [
+            { key: "a", labelEn: "First factor", labelDe: "Erster Faktor", min: 12, max: 85, step: 1 },
+            { key: "b", labelEn: "Second factor", labelDe: "Zweiter Faktor", min: 11, max: 49, step: 1 },
+            { key: "step", labelEn: "Show step (1–3)", labelDe: "Schritt zeigen (1–3)", min: 1, max: 3, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const ones = s.b % 10, tens = Math.floor(s.b / 10) * 10;
+            const p1 = s.a * ones, p2 = s.a * tens;
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#e2e8f0"; ctx.font = "800 24px 'JetBrains Mono', monospace";
+            ctx.fillText(`${s.a} × ${s.b} = ${s.a} × (${tens} + ${ones})`, 28, 54);
+            ctx.font = "700 16px Nunito, sans-serif";
+            ctx.fillStyle = "#22d3ee";
+            ctx.fillText((lang === "de" ? "Schritt 1 (Einer): " : "Step 1 (ones): ") + `${s.a} × ${ones} = ${fmtNum(p1)}`, 28, 104);
+            if (s.step >= 2) {
+              ctx.fillStyle = "#34d399";
+              ctx.fillText((lang === "de" ? "Schritt 2 (Zehner): " : "Step 2 (tens): ") + `${s.a} × ${tens} = ${fmtNum(p2)}`, 28, 140);
+            }
+            if (s.step >= 3) {
+              ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(28, 160); ctx.lineTo(w - 28, 160); ctx.stroke();
+              ctx.fillStyle = "#fbbf24"; ctx.font = "800 20px 'JetBrains Mono', monospace";
+              ctx.fillText((lang === "de" ? "Summe: " : "Total: ") + `${fmtNum(p1)} + ${fmtNum(p2)} = ${fmtNum(p1 + p2)}`, 28, 196);
+            }
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const a = randInt(14, 45), b = randInt(12, 19);
+              return { en: `Calculate ${a} × ${b}.`, de: `Berechne ${a} · ${b}.`, accept: [a * b], unit: "",
+                hintEn: `Split ${b} into 10 + ${b - 10}: ${a} × 10 = ${a * 10} and ${a} × ${b - 10} = ${a * (b - 10)}. Add them.`,
+                hintDe: `Zerlege ${b} in 10 + ${b - 10}: ${a} · 10 = ${a * 10} und ${a} · ${b - 10} = ${a * (b - 10)}. Addiere beides.` };
+            }
+            if (tm === 2) {
+              const a = randInt(25, 78), b = randInt(21, 39), tn = Math.floor(b / 10) * 10, on = b % 10;
+              return { en: `A bakery puts ${a} rolls on each of ${b} trays. How many rolls is that?`,
+                de: `Eine Bäckerei legt ${a} Brötchen auf jedes von ${b} Blechen. Wie viele Brötchen sind das?`, accept: [a * b], unit: "",
+                hintEn: `${a} × ${tn} = ${a * tn} and ${a} × ${on} = ${a * on}. Add both results.`,
+                hintDe: `${a} · ${tn} = ${a * tn} und ${a} · ${on} = ${a * on}. Addiere beide Ergebnisse.` };
+            }
+            const a = randInt(32, 85), b = randInt(22, 45), given = randInt(40, 120);
+            return { en: `There are ${b} packs with ${a} stickers each. ${given} stickers are given away. How many are left?`,
+              de: `Es gibt ${b} Packungen mit je ${a} Stickern. ${given} Sticker werden verschenkt. Wie viele bleiben übrig?`,
+              accept: [a * b - given], unit: "",
+              hintEn: `First ${a} × ${b} = ${a * b}, then subtract ${given}.`, hintDe: `Erst ${a} · ${b} = ${a * b}, dann ${given} abziehen.` };
+          }
+        },
+        {
+          id: "m2_order", tier: "beginner",
+          vocabEn: "order of operations = Punkt vor Strich", vocabDe: "Punkt vor Strich = order of operations",
+          titleEn: "Order of Operations & Brackets", titleDe: "Punkt vor Strich & Klammern",
+          storyEn: "You buy a €6 burger and 3 juices at €2 each: 6 + 3 × 2 = 12 €. Multiplication comes before addition. Brackets change the order: (6 + 3) × 2 would mean something else.",
+          storyDe: "Du kaufst einen Burger für 6 € und 3 Säfte zu je 2 €: 6 + 3 · 2 = 12 €. Punkt vor Strich! Klammern ändern die Reihenfolge: (6 + 3) · 2 bedeutet etwas anderes.",
+          usesEn: ["Splitting a group bill with extra items", "Reading game score formulas and spreadsheets", "Avoiding mistakes when mixing +, −, × and ÷"],
+          usesDe: ["Gruppenrechnungen mit Extras berechnen", "Punkteformeln und Tabellen richtig lesen", "Fehler bei gemischten Rechnungen vermeiden"],
+          tipEn: "Switch the brackets on and off: same numbers, different answers.", tipDe: "Schalte die Klammern an und aus: gleiche Zahlen, andere Ergebnisse.",
+          defaults: { base: 6, mult: 3, item: 2, useBrackets: 0 },
+          controls: [
+            { key: "base", labelEn: "First number a", labelDe: "Erste Zahl a", min: 2, max: 15, step: 1 },
+            { key: "mult", labelEn: "Second number b", labelDe: "Zweite Zahl b", min: 2, max: 6, step: 1 },
+            { key: "item", labelEn: "Third number c", labelDe: "Dritte Zahl c", min: 1, max: 8, step: 1 },
+            { key: "useBrackets", labelEn: "Brackets (0 = off, 1 = on)", labelDe: "Klammern (0 = aus, 1 = an)", min: 0, max: 1, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const a = s.base, b = s.mult, c = s.item;
+            let expr, step1, step2;
+            if (s.useBrackets) {
+              expr = `(${a} + ${b}) × ${c}`;
+              step1 = (lang === "de" ? "1. Klammer zuerst: " : "1. Brackets first: ") + `${a} + ${b} = ${a + b}`;
+              step2 = (lang === "de" ? "2. Dann mal: " : "2. Then multiply: ") + `${a + b} × ${c} = ${(a + b) * c}`;
+            } else {
+              expr = `${a} + ${b} × ${c}`;
+              step1 = (lang === "de" ? "1. Punkt vor Strich: " : "1. Multiply first: ") + `${b} × ${c} = ${b * c}`;
+              step2 = (lang === "de" ? "2. Dann plus: " : "2. Then add: ") + `${a} + ${b * c} = ${a + b * c}`;
+            }
+            ctx.fillStyle = "#13203a"; roundRect(ctx, 28, 28, w - 56, 66, 12); ctx.fill();
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#22d3ee"; ctx.font = "800 24px 'JetBrains Mono', monospace"; ctx.fillText(expr + " = ?", w / 2, 70);
+            ctx.fillStyle = "#34d399"; ctx.font = "700 17px Nunito, sans-serif"; ctx.fillText(step1, w / 2, 138);
+            ctx.fillStyle = "#fbbf24"; ctx.font = "800 20px 'JetBrains Mono', monospace"; ctx.fillText(step2, w / 2, 186);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "600 13px Nunito, sans-serif";
+            ctx.fillText((lang === "de" ? "Ohne Klammern: " : "Without brackets: ") + (a + b * c) + "   ·   " + (lang === "de" ? "Mit Klammern: " : "With brackets: ") + ((a + b) * c), w / 2, 236);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const a = randInt(4, 14), b = randInt(2, 6), c = randInt(2, 5);
+              return { en: `Calculate ${a} + ${b} × ${c}.`, de: `Berechne ${a} + ${b} · ${c}.`, accept: [a + b * c], unit: "",
+                hintEn: `Multiply first: ${b} × ${c} = ${b * c}, then add ${a}.`, hintDe: `Punkt vor Strich: ${b} · ${c} = ${b * c}, dann ${a} addieren.` };
+            }
+            if (tm === 2) {
+              const a = randInt(5, 12), b = randInt(2, 6), c = randInt(2, 5);
+              return { en: `Calculate (${a} + ${b}) × ${c}.`, de: `Berechne (${a} + ${b}) · ${c}.`, accept: [(a + b) * c], unit: "",
+                hintEn: `Brackets first: ${a} + ${b} = ${a + b}, then × ${c}.`, hintDe: `Klammer zuerst: ${a} + ${b} = ${a + b}, dann · ${c}.` };
+            }
+            const base = randInt(10, 25), packs = randInt(2, 5), each = randInt(3, 7), disc = randInt(2, 6);
+            return { en: `A ticket costs €${base}, plus ${packs} snacks at €${each} each, minus a €${disc} voucher. What is the total in €?`,
+              de: `Ein Ticket kostet ${base} €, dazu ${packs} Snacks zu je ${each} €, minus ${disc} € Gutschein. Wie viel kostet alles in €?`,
+              accept: [base + packs * each - disc], unit: "€",
+              hintEn: `First ${packs} × ${each} = ${packs * each}, then ${base} + ${packs * each} − ${disc}.`,
+              hintDe: `Erst ${packs} · ${each} = ${packs * each}, dann ${base} + ${packs * each} − ${disc}.` };
+          }
+        },
+        {
+          id: "m2_measure", tier: "beginner",
+          vocabEn: "unit conversion = Einheiten umrechnen", vocabDe: "Einheiten umrechnen = unit conversion",
+          titleEn: "Units & Conversion", titleDe: "Einheiten & Umrechnen",
+          storyEn: "A water jug holds 2.5 L, which is 2,500 ml, and a hiking trail is 3.4 km, which is 3,400 m. Using the same unit everywhere stops you mixing up metres and kilometres or minutes and hours.",
+          storyDe: "Ein Krug fasst 2,5 l, das sind 2500 ml, und ein Wanderweg ist 3,4 km lang, also 3400 m. Mit gleichen Einheiten verwechselst du keine Meter mit Kilometern und keine Minuten mit Stunden.",
+          usesEn: ["Converting litres to millilitres when baking", "Converting kilometres to metres on a running route", "Converting hours and minutes for timetables"],
+          usesDe: ["Liter in Milliliter umrechnen beim Backen", "Kilometer in Meter umrechnen beim Laufen", "Stunden und Minuten bei Fahrplänen umrechnen"],
+          tipEn: "Slide the distance and the jug to see the converted values.", tipDe: "Verschiebe Strecke und Krug und sieh dir die umgerechneten Werte an.",
+          defaults: { km: 2.5, jugL: 1.75 },
+          controls: [
+            { key: "km", labelEn: "Distance (km)", labelDe: "Strecke (km)", min: 0.5, max: 10, step: 0.5 },
+            { key: "jugL", labelEn: "Water jug (L)", labelDe: "Wasserkrug (l)", min: 0.25, max: 5, step: 0.25 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const meters = Math.round(s.km * 1000), ml = Math.round(s.jugL * 1000);
+            ctx.textAlign = "left"; ctx.font = "bold 15px Nunito, sans-serif";
+            ctx.fillStyle = "#22d3ee"; ctx.fillText(`${fmtNum(s.km, 2)} km = ${fmtNum(meters)} m`, 28, 52);
+            ctx.fillStyle = "#1e293b"; roundRect(ctx, 28, 66, w - 56, 26, 8); ctx.fill();
+            ctx.fillStyle = "#22d3ee"; roundRect(ctx, 28, 66, ((w - 56) * s.km) / 10, 26, 8); ctx.fill();
+            ctx.fillStyle = "#34d399";
+            ctx.fillText(`${fmtNum(s.jugL, 2)} ${lang === "de" ? "l" : "L"} = ${fmtNum(ml)} ml`, 28, 135);
+            ctx.fillStyle = "#1e293b"; roundRect(ctx, 28, 150, w - 56, 26, 8); ctx.fill();
+            ctx.fillStyle = "#34d399"; roundRect(ctx, 28, 150, ((w - 56) * s.jugL) / 5, 26, 8); ctx.fill();
+            ctx.fillStyle = "#cbd5e1"; ctx.font = "600 13px 'JetBrains Mono', monospace";
+            ctx.fillText(lang === "de" ? "1 km = 1000 m  |  1 l = 1000 ml  |  1 h = 60 min" : "1 km = 1,000 m  |  1 L = 1,000 ml  |  1 h = 60 min", 28, 224);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const km = randInt(2, 9);
+              return { en: `Convert ${km} km into metres.`, de: `Rechne ${km} km in Meter um.`, accept: [km * 1000], unit: "m",
+                hintEn: `1 km = 1,000 m, so multiply ${km} by 1,000.`, hintDe: `1 km = 1000 m, also ${km} · 1000.` };
+            }
+            if (tm === 2) {
+              const ml = randInt(3, 18) * 250;
+              return { en: `Convert ${fE(ml)} ml into litres.`, de: `Rechne ${fD(ml)} ml in Liter um.`, accept: [ml / 1000], unit: "L",
+                hintEn: `Divide ${ml} by 1,000.`, hintDe: `Teile ${ml} durch 1000.` };
+            }
+            const hrs = randInt(1, 3), mins = randInt(15, 45), extra = randInt(20, 50);
+            return { en: `Football training lasts ${hrs} h ${mins} min, then there are ${extra} min of stretching. How many minutes is that in total?`,
+              de: `Das Fußballtraining dauert ${hrs} h ${mins} min, danach wird ${extra} min gedehnt. Wie viele Minuten sind das insgesamt?`,
+              accept: [hrs * 60 + mins + extra], unit: "min",
+              hintEn: `${hrs} h = ${hrs * 60} min. Then add ${mins} and ${extra}.`, hintDe: `${hrs} h = ${hrs * 60} min. Dann ${mins} und ${extra} addieren.` };
+          }
+        },
+
+        // ---------------- INTERMEDIATE (ages 10–12) ----------------
+        {
+          id: "m2_fracops", tier: "intermediate",
+          vocabEn: "common denominator = Hauptnenner", vocabDe: "Hauptnenner = common denominator",
+          titleEn: "Adding, Subtracting & Multiplying Fractions", titleDe: "Brüche addieren, subtrahieren & multiplizieren",
+          storyEn: "You walk 1/2 of a trail in the morning and 1/3 in the afternoon. Cut both into sixths (3/6 and 2/6) and you can add them: 5/6 of the trail.",
+          storyDe: "Vormittags wanderst du 1/2 eines Weges, nachmittags 1/3. Teilst du beides in Sechstel (3/6 und 2/6), kannst du addieren: 5/6 des Weges.",
+          usesEn: ["Combining recipe amounts like 1/2 cup and 1/4 cup", "Tracking how much of a tank or battery two trips use", "Taking a fraction of a fraction when sharing"],
+          usesDe: ["Zutaten wie 1/2 Tasse und 1/4 Tasse zusammenrechnen", "Verbrauch von zwei Fahrten addieren", "Einen Bruchteil von einem Bruchteil nehmen"],
+          tipEn: "Change numerators and denominators. The bars are re-cut to a common denominator.", tipDe: "Ändere Zähler und Nenner. Die Balken werden auf einen Hauptnenner gebracht.",
+          defaults: { n1: 1, d1: 2, n2: 1, d2: 3 },
+          controls: [
+            { key: "n1", labelEn: "First numerator", labelDe: "1. Zähler", min: 1, max: 5, step: 1 },
+            { key: "d1", labelEn: "First denominator", labelDe: "1. Nenner", min: 2, max: 6, step: 1 },
+            { key: "n2", labelEn: "Second numerator", labelDe: "2. Zähler", min: 1, max: 5, step: 1 },
+            { key: "d2", labelEn: "Second denominator", labelDe: "2. Nenner", min: 2, max: 6, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const n1 = Math.min(s.n1, s.d1), n2 = Math.min(s.n2, s.d2);
+            const cd = lcm(s.d1, s.d2), e1 = n1 * (cd / s.d1), e2 = n2 * (cd / s.d2);
+            drawFractionBar(ctx, 28, 34, w - 56, 36, n1, s.d1, "#22d3ee", `${n1}/${s.d1} = ${e1}/${cd}`);
+            drawFractionBar(ctx, 28, 92, w - 56, 36, n2, s.d2, "#34d399", `${n2}/${s.d2} = ${e2}/${cd}`);
+            drawFractionBar(ctx, 28, 150, w - 56, 36, Math.min(e1 + e2, cd), cd, "#fbbf24", `${e1}/${cd} + ${e2}/${cd} = ${e1 + e2}/${cd}`);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "600 13px Nunito, sans-serif"; ctx.textAlign = "left";
+            ctx.fillText((lang === "de" ? "Hauptnenner: " : "Common denominator: ") + cd + (e1 + e2 > cd ? (lang === "de" ? " · mehr als ein Ganzes!" : " · more than one whole!") : ""), 28, 222);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const d = pickOne([4, 6, 8, 10]), a = randInt(1, d - 2), b = randInt(1, d - a - 1);
+              return { en: `Add ${a}/${d} + ${b}/${d}. Write the answer as a fraction, for example 3/4.`,
+                de: `Addiere ${a}/${d} + ${b}/${d}. Schreibe das Ergebnis als Bruch, zum Beispiel 3/4.`,
+                accept: [fracStr(a + b, d)], unit: "", kbd: "text",
+                hintEn: `Same denominator ${d}: just add the numerators ${a} + ${b}.`, hintDe: `Gleicher Nenner ${d}: addiere nur die Zähler ${a} + ${b}.` };
+            }
+            if (tm === 2) {
+              const p = pickOne([[1, 2, 1, 4], [1, 3, 1, 6], [2, 5, 1, 10], [3, 4, 1, 8], [1, 2, 1, 3], [2, 3, 1, 4]]);
+              const cd = lcm(p[1], p[3]), sum = p[0] * (cd / p[1]) + p[2] * (cd / p[3]);
+              return { en: `Add ${p[0]}/${p[1]} + ${p[2]}/${p[3]}. Write the answer as a fraction.`,
+                de: `Addiere ${p[0]}/${p[1]} + ${p[2]}/${p[3]}. Schreibe das Ergebnis als Bruch.`,
+                accept: [fracStr(sum, cd)], unit: "", kbd: "text",
+                hintEn: `Use the common denominator ${cd}: ${p[0]}/${p[1]} = ${p[0] * (cd / p[1])}/${cd} and ${p[2]}/${p[3]} = ${p[2] * (cd / p[3])}/${cd}.`,
+                hintDe: `Nimm den Hauptnenner ${cd}: ${p[0]}/${p[1]} = ${p[0] * (cd / p[1])}/${cd} und ${p[2]}/${p[3]} = ${p[2] * (cd / p[3])}/${cd}.` };
+            }
+            const n1 = randInt(1, 3), d1 = pickOne([2, 3, 4]), n2 = randInt(1, 2), d2 = pickOne([3, 4, 5]);
+            return { en: `Half-way through a trip, ${n1}/${d1} of the snacks are left and you eat ${n2}/${d2} of what is left. What fraction of all the snacks did you eat? Calculate ${n1}/${d1} × ${n2}/${d2}.`,
+              de: `Nach der Hälfte der Fahrt sind noch ${n1}/${d1} der Snacks übrig, davon isst du ${n2}/${d2}. Welchen Bruchteil aller Snacks hast du gegessen? Rechne ${n1}/${d1} · ${n2}/${d2}.`,
+              accept: [fracStr(n1 * n2, d1 * d2)], unit: "", kbd: "text",
+              hintEn: "Multiply numerator × numerator and denominator × denominator.", hintDe: "Rechne Zähler mal Zähler und Nenner mal Nenner." };
+          }
+        },
+        {
+          id: "m2_percent", tier: "intermediate",
+          vocabEn: "percent = Prozent, discount = Rabatt", vocabDe: "Prozent = percent, Rabatt = discount",
+          titleEn: "Percentages, Discounts & Interest", titleDe: "Prozente, Rabatte & Zinsen",
+          storyEn: "An €80 skateboard is 25 % off. 10 % of 80 is 8, so 25 % is 20. You save €20 and pay €60.",
+          storyDe: "Ein Skateboard für 80 € ist um 25 % reduziert. 10 % von 80 sind 8, also sind 25 % genau 20. Du sparst 20 € und zahlst 60 €.",
+          usesEn: ["Working out sale prices in shops", "Understanding battery levels and test scores", "Seeing how much interest savings earn in a year"],
+          usesDe: ["Sale-Preise im Geschäft ausrechnen", "Akkustände und Testergebnisse verstehen", "Sehen, wie viele Zinsen das Ersparte bringt"],
+          tipEn: "Move the price and the discount. Each yellow square is 1 %.", tipDe: "Verschiebe Preis und Rabatt. Jedes gelbe Kästchen ist 1 %.",
+          defaults: { price: 80, discount: 25 },
+          controls: [
+            { key: "price", labelEn: "Original price (€)", labelDe: "Ursprungspreis (€)", min: 10, max: 200, step: 10 },
+            { key: "discount", labelEn: "Discount (%)", labelDe: "Rabatt (%)", min: 5, max: 75, step: 5 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const off = (s.price * s.discount) / 100, fin = s.price - off;
+            const gx = 26, gy = 30, cell = 14;
+            for (let i = 0; i < 100; i++) {
+              ctx.fillStyle = i < s.discount ? "#fbbf24" : "#1e293b";
+              ctx.fillRect(gx + (i % 10) * cell, gy + Math.floor(i / 10) * cell, cell - 1, cell - 1);
+            }
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#f8fafc"; ctx.font = "800 18px 'JetBrains Mono', monospace";
+            ctx.fillText((lang === "de" ? "Preis: " : "Price: ") + fmtNum(s.price, 2) + " €", 195, 60);
+            ctx.fillStyle = "#fb7185";
+            ctx.fillText((lang === "de" ? "Rabatt: −" : "Discount: −") + fmtNum(off, 2) + " €", 195, 96);
+            ctx.fillStyle = "#34d399"; ctx.font = "800 22px 'JetBrains Mono', monospace";
+            ctx.fillText((lang === "de" ? "Neuer Preis: " : "Sale price: ") + fmtNum(fin, 2) + " €", 195, 136);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "700 13px Nunito, sans-serif";
+            ctx.fillText((lang === "de" ? "Gelbe Kästchen = " : "Yellow squares = ") + `${s.discount} %`, 195, 168);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const pct = pickOne([10, 20, 25, 50]), base = pickOne([40, 60, 80, 100, 120]);
+              return { en: `What is ${pct} % of €${base}?`, de: `Wie viel sind ${pct} % von ${base} €?`, accept: [(base * pct) / 100], unit: "€",
+                hintEn: `10 % of ${base} is ${fE(base / 10)}. Scale that to ${pct} %.`, hintDe: `10 % von ${base} sind ${fD(base / 10)}. Rechne das auf ${pct} % hoch.` };
+            }
+            if (tm === 2) {
+              const price = pickOne([60, 80, 100, 120]), disc = pickOne([15, 20, 25, 30]), off = (price * disc) / 100;
+              return { en: `A jacket costs €${price} and is ${disc} % off. What is the sale price in €?`,
+                de: `Eine Jacke kostet ${price} € und ist um ${disc} % reduziert. Was kostet sie jetzt in €?`,
+                accept: [price - off], unit: "€",
+                hintEn: `The discount is €${fE(off)}. Subtract it from €${price}.`, hintDe: `Der Rabatt beträgt ${fD(off)} €. Ziehe ihn von ${price} € ab.` };
+            }
+            const dep = pickOne([200, 300, 400, 500]), rate = pickOne([2, 3, 4, 5]), yrs = 2;
+            return { en: `You save €${dep} at ${rate} % simple interest per year. How much interest do you get after ${yrs} years in €?`,
+              de: `Du legst ${dep} € zu ${rate} % Zinsen pro Jahr an (einfache Zinsen). Wie viel Zinsen bekommst du nach ${yrs} Jahren in €?`,
+              accept: [(dep * rate * yrs) / 100], unit: "€",
+              hintEn: `One year gives €${fE((dep * rate) / 100)}. Multiply by ${yrs}.`, hintDe: `Ein Jahr bringt ${fD((dep * rate) / 100)} €. Mal ${yrs}.` };
+          }
+        },
+        {
+          id: "m2_proportion", tier: "intermediate",
+          vocabEn: "proportional = proportional, inverse = antiproportional", vocabDe: "proportional = proportional, antiproportional = inverse",
+          titleEn: "Direct & Inverse Proportion", titleDe: "Proportionale & antiproportionale Zuordnungen",
+          storyEn: "Pancakes for 4 people need 200 g of flour, so 6 people need 300 g: that is direct proportion. 2 helpers need 6 hours to tidy a park, but 4 helpers need only 3 hours: that is inverse proportion.",
+          storyDe: "Pfannkuchen für 4 Personen brauchen 200 g Mehl, für 6 Personen also 300 g: proportional. 2 Helfer brauchen 6 Stunden zum Aufräumen, 4 Helfer nur 3 Stunden: antiproportional.",
+          usesEn: ["Scaling recipes up or down", "Estimating travel time at a steady speed", "Sharing a job between more or fewer helpers"],
+          usesDe: ["Rezepte für mehr oder weniger Personen umrechnen", "Fahrzeiten bei gleichem Tempo abschätzen", "Arbeit auf mehr oder weniger Helfer verteilen"],
+          tipEn: "More servings means more flour. More speed means less time.", tipDe: "Mehr Portionen heißt mehr Mehl. Mehr Tempo heißt weniger Zeit.",
+          defaults: { servings: 6, speedKmh: 50 },
+          controls: [
+            { key: "servings", labelEn: "Servings (4 servings = 200 g)", labelDe: "Portionen (4 Portionen = 200 g)", min: 2, max: 12, step: 2 },
+            { key: "speedKmh", labelEn: "Speed on a 100 km trip (km/h)", labelDe: "Tempo auf 100 km (km/h)", min: 20, max: 100, step: 20 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const flour = (s.servings / 4) * 200, hours = 100 / s.speedKmh;
+            ctx.textAlign = "left"; ctx.font = "800 16px Nunito, sans-serif";
+            ctx.fillStyle = "#22d3ee";
+            ctx.fillText((lang === "de" ? "Proportional: " : "Direct: ") + `${s.servings} ${lang === "de" ? "Portionen" : "servings"} → ${fmtNum(flour)} g`, 28, 50);
+            for (let i = 0; i < s.servings; i++) {
+              ctx.fillStyle = "#22d3ee"; roundRect(ctx, 28 + i * 40, 64, 32, 24, 6); ctx.fill();
+            }
+            ctx.fillStyle = "#34d399";
+            ctx.fillText((lang === "de" ? "Antiproportional: 100 km bei " : "Inverse: 100 km at ") + `${s.speedKmh} km/h → ${fmtNum(hours, 2)} h`, 28, 130);
+            ctx.fillStyle = "#1e293b"; roundRect(ctx, 28, 144, w - 56, 24, 8); ctx.fill();
+            ctx.fillStyle = "#34d399"; roundRect(ctx, 28, 144, ((w - 56) * hours) / 5, 24, 8); ctx.fill();
+            ctx.fillStyle = "#94a3b8"; ctx.font = "600 13px Nunito, sans-serif";
+            ctx.fillText(lang === "de" ? "Doppelt so schnell → halb so lange" : "Twice as fast → half the time", 28, 200);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const g = pickOne([120, 200, 240, 300]), tp = pickOne([2, 6, 8]);
+              return { en: `4 portions need ${g} g of pasta. How many grams do ${tp} portions need?`,
+                de: `4 Portionen brauchen ${g} g Nudeln. Wie viel Gramm brauchen ${tp} Portionen?`, accept: [(g / 4) * tp], unit: "g",
+                hintEn: `One portion is ${g / 4} g. Multiply by ${tp}.`, hintDe: `Eine Portion sind ${g / 4} g. Mal ${tp}.` };
+            }
+            if (tm === 2) {
+              const sp = pickOne([40, 50, 60, 80]), hr = pickOne([2, 3, 4]);
+              return { en: `A train travels at a steady ${sp} km/h for ${hr} hours. How far does it go in km?`,
+                de: `Ein Zug fährt gleichmäßig mit ${sp} km/h für ${hr} Stunden. Wie weit kommt er in km?`, accept: [sp * hr], unit: "km",
+                hintEn: `Distance = speed × time = ${sp} × ${hr}.`, hintDe: `Strecke = Geschwindigkeit · Zeit = ${sp} · ${hr}.` };
+            }
+            const h2 = pickOne([4, 6]);
+            return { en: `3 volunteers clean a park in 8 hours. Working at the same pace, how many hours do ${h2} volunteers need?`,
+              de: `3 Helfer räumen einen Park in 8 Stunden auf. Wie viele Stunden brauchen ${h2} Helfer, wenn alle gleich schnell arbeiten?`,
+              accept: [24 / h2], unit: "h",
+              hintEn: `Total work = 3 × 8 = 24 helper-hours. Divide by ${h2}.`, hintDe: `Gesamtarbeit = 3 · 8 = 24 Helferstunden. Teile durch ${h2}.` };
+          }
+        },
+        {
+          id: "m2_angles", tier: "intermediate",
+          vocabEn: "angle sum = Winkelsumme", vocabDe: "Winkelsumme = angle sum",
+          titleEn: "Angles & Triangle Angle Sums", titleDe: "Winkel & Winkelsumme im Dreieck",
+          storyEn: "Roofs, ramps and bike frames rely on exact angles. In every flat triangle the three inside angles always add up to 180°.",
+          storyDe: "Dächer, Rampen und Fahrradrahmen brauchen genaue Winkel. In jedem Dreieck ergeben die drei Innenwinkel zusammen immer 180°.",
+          usesEn: ["Setting a safe slope for a ramp", "Finding a missing angle without measuring", "Reading turns on a compass or map"],
+          usesDe: ["Eine sichere Neigung für eine Rampe wählen", "Einen fehlenden Winkel ohne Messen finden", "Drehungen auf Kompass oder Karte lesen"],
+          tipEn: "Change angles α and β. γ adjusts itself so the sum stays 180°.", tipDe: "Ändere die Winkel α und β. γ passt sich an, damit die Summe 180° bleibt.",
+          defaults: { angleA: 60, angleB: 50 },
+          controls: [
+            { key: "angleA", labelEn: "Angle α (°)", labelDe: "Winkel α (°)", min: 20, max: 110, step: 5 },
+            { key: "angleB", labelEn: "Angle β (°)", labelDe: "Winkel β (°)", min: 20, max: 110, step: 5 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const a = s.angleA, b = Math.min(s.angleB, 160 - a), c = 180 - a - b;
+            const rad = (d) => (d * Math.PI) / 180;
+            // Build the triangle from its real angles (law of sines), then fit it on the canvas
+            let L = 300;
+            let side = (L * Math.sin(rad(b))) / Math.sin(rad(c));
+            let px = side * Math.cos(rad(a)), py = side * Math.sin(rad(a));
+            const scale = Math.min(1, 200 / py, 460 / (Math.max(L, px) - Math.min(0, px)));
+            L *= scale; px *= scale; py *= scale;
+            const minX = Math.min(0, px), maxX = Math.max(L, px);
+            const ox = (w - (maxX - minX)) / 2 - minX, oy = 262;
+            const A = { x: ox, y: oy }, B = { x: ox + L, y: oy }, C = { x: ox + px, y: oy - py };
+            ctx.fillStyle = "rgba(34, 211, 238, 0.16)"; ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.font = "800 14px 'JetBrains Mono', monospace"; ctx.textAlign = "center";
+            ctx.fillStyle = "#f8fafc"; ctx.fillText(`α = ${a}°`, A.x, A.y + 22); ctx.fillText(`β = ${b}°`, B.x, B.y + 22);
+            ctx.fillStyle = "#fbbf24"; ctx.fillText(`γ = ${c}°`, C.x, C.y - 10);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "700 13px Nunito, sans-serif"; ctx.textAlign = "left";
+            ctx.fillText(`${a}° + ${b}° + ${c}° = 180°`, 16, 24);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const a = randInt(35, 85), b = randInt(30, 80);
+              return { en: `A triangle has angles of ${a}° and ${b}°. How big is the third angle in degrees?`,
+                de: `Ein Dreieck hat die Winkel ${a}° und ${b}°. Wie groß ist der dritte Winkel in Grad?`, accept: [180 - a - b], unit: "°",
+                hintEn: `180° − (${a}° + ${b}°) = 180° − ${a + b}°.`, hintDe: `180° − (${a}° + ${b}°) = 180° − ${a + b}°.` };
+            }
+            if (tm === 2) {
+              const a = randInt(30, 70);
+              return { en: `A right-angled triangle has a 90° angle and a ${a}° angle. How big is the third angle?`,
+                de: `Ein rechtwinkliges Dreieck hat einen 90°-Winkel und einen ${a}°-Winkel. Wie groß ist der dritte Winkel?`, accept: [90 - a], unit: "°",
+                hintEn: `90° + ${a}° + ? = 180°, so ? = 90° − ${a}°.`, hintDe: `90° + ${a}° + ? = 180°, also ? = 90° − ${a}°.` };
+            }
+            const x = randInt(20, 45);
+            return { en: `A roof truss is a triangle. One angle is ${x}° and another is twice as big. How big is the third angle?`,
+              de: `Ein Dachbinder ist ein Dreieck. Ein Winkel ist ${x}° groß, ein anderer doppelt so groß. Wie groß ist der dritte Winkel?`,
+              accept: [180 - 3 * x], unit: "°",
+              hintEn: `The second angle is ${2 * x}°. ${x}° + ${2 * x}° = ${3 * x}°, then subtract from 180°.`,
+              hintDe: `Der zweite Winkel ist ${2 * x}°. ${x}° + ${2 * x}° = ${3 * x}°, dann von 180° abziehen.` };
+          }
+        },
+        {
+          id: "m2_area", tier: "intermediate",
+          vocabEn: "perimeter = Umfang, area = Flächeninhalt", vocabDe: "Umfang = perimeter, Flächeninhalt = area",
+          titleEn: "Perimeter & Area", titleDe: "Umfang & Flächeninhalt",
+          storyEn: "To fence a garden you need its perimeter (the length all the way round). To buy grass seed you need its area (the space inside). A triangle has half the area of the rectangle around it.",
+          storyDe: "Für einen Zaun brauchst du den Umfang (die Länge rundherum), für Rasensamen den Flächeninhalt (die Fläche innen). Ein Dreieck hat die halbe Fläche des Rechtecks drumherum.",
+          usesEn: ["Measuring fencing around a garden", "Estimating paint, turf or floor tiles", "Splitting L-shaped rooms into rectangles"],
+          usesDe: ["Zaunlänge um einen Garten messen", "Farbe, Rollrasen oder Fliesen abschätzen", "L-förmige Räume in Rechtecke zerlegen"],
+          tipEn: "Change width and height and compare perimeter with area.", tipDe: "Ändere Breite und Höhe und vergleiche Umfang und Fläche.",
+          defaults: { width: 8, height: 5 },
+          controls: [
+            { key: "width", labelEn: "Width (m)", labelDe: "Breite (m)", min: 2, max: 12, step: 1 },
+            { key: "height", labelEn: "Height (m)", labelDe: "Höhe (m)", min: 2, max: 10, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const area = s.width * s.height, per = 2 * (s.width + s.height), cell = 18, rx = 30, ry = 30;
+            ctx.strokeStyle = "rgba(148,163,184,0.25)"; ctx.lineWidth = 1;
+            for (let i = 0; i <= s.width; i++) { ctx.beginPath(); ctx.moveTo(rx + i * cell, ry); ctx.lineTo(rx + i * cell, ry + s.height * cell); ctx.stroke(); }
+            for (let j = 0; j <= s.height; j++) { ctx.beginPath(); ctx.moveTo(rx, ry + j * cell); ctx.lineTo(rx + s.width * cell, ry + j * cell); ctx.stroke(); }
+            ctx.fillStyle = "rgba(52, 211, 153, 0.22)"; ctx.fillRect(rx, ry, s.width * cell, s.height * cell);
+            ctx.fillStyle = "rgba(251, 191, 36, 0.35)";
+            ctx.beginPath(); ctx.moveTo(rx, ry + s.height * cell); ctx.lineTo(rx + s.width * cell, ry + s.height * cell); ctx.lineTo(rx + s.width * cell, ry); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3; ctx.strokeRect(rx, ry, s.width * cell, s.height * cell);
+            ctx.textAlign = "left"; ctx.font = "700 15px 'JetBrains Mono', monospace";
+            const tx = Math.max(270, rx + s.width * cell + 20);
+            ctx.fillStyle = "#34d399"; ctx.fillText((lang === "de" ? "Fläche: " : "Area: ") + `${area} m²`, tx, 64);
+            ctx.fillStyle = "#22d3ee"; ctx.fillText((lang === "de" ? "Umfang: " : "Perimeter: ") + `${per} m`, tx, 96);
+            ctx.fillStyle = "#fbbf24"; ctx.fillText((lang === "de" ? "Dreieck: " : "Triangle: ") + `${fmtNum(area / 2, 1)} m²`, tx, 128);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const a = randInt(4, 12), b = randInt(3, 9);
+              return { en: `A vegetable patch is ${a} m long and ${b} m wide. What is its area in m²?`,
+                de: `Ein Gemüsebeet ist ${a} m lang und ${b} m breit. Wie groß ist seine Fläche in m²?`, accept: [a * b], unit: "m²",
+                hintEn: `Area = length × width = ${a} × ${b}.`, hintDe: `Fläche = Länge · Breite = ${a} · ${b}.` };
+            }
+            if (tm === 2) {
+              const base = randInt(2, 6) * 2, ht = randInt(3, 9);
+              return { en: `A triangular sail has a base of ${base} m and a height of ${ht} m. What is its area in m²?`,
+                de: `Ein dreieckiges Segel hat eine Grundseite von ${base} m und eine Höhe von ${ht} m. Wie groß ist seine Fläche in m²?`,
+                accept: [(base * ht) / 2], unit: "m²",
+                hintEn: `Triangle area = base × height ÷ 2 = ${base} × ${ht} ÷ 2.`, hintDe: `Dreiecksfläche = Grundseite · Höhe : 2 = ${base} · ${ht} : 2.` };
+            }
+            const w1 = randInt(6, 10), h1 = randInt(5, 8), w2 = randInt(2, 4), h2 = randInt(2, 4);
+            return { en: `An L-shaped patio is made of a ${w1} m × ${h1} m part and a ${w2} m × ${h2} m extension. What is the total area in m²?`,
+              de: `Eine L-förmige Terrasse besteht aus einem Teil mit ${w1} m · ${h1} m und einem Anbau mit ${w2} m · ${h2} m. Wie groß ist die Gesamtfläche in m²?`,
+              accept: [w1 * h1 + w2 * h2], unit: "m²",
+              hintEn: `${w1} × ${h1} = ${w1 * h1} and ${w2} × ${h2} = ${w2 * h2}. Add both.`, hintDe: `${w1} · ${h1} = ${w1 * h1} und ${w2} · ${h2} = ${w2 * h2}. Addiere beides.` };
+          }
+        },
+        {
+          id: "m2_coords", tier: "intermediate",
+          vocabEn: "coordinates = Koordinaten, reflection = Spiegelung", vocabDe: "Koordinaten = coordinates, Spiegelung = reflection",
+          titleEn: "Coordinates & Transformations", titleDe: "Koordinatensystem & Abbildungen",
+          storyEn: "On a coordinate grid you give x first, then y. Moving right adds to x, moving up adds to y, and reflecting in the x-axis flips the sign of y.",
+          storyDe: "Im Koordinatensystem nennst du zuerst x, dann y. Nach rechts verschieben erhöht x, nach oben erhöht y. Spiegelst du an der x-Achse, wechselt y das Vorzeichen.",
+          usesEn: ["Reading map grids and seating plans", "Moving characters in 2D games", "Checking symmetry in designs"],
+          usesDe: ["Planquadrate und Sitzpläne lesen", "Figuren in 2D-Spielen bewegen", "Symmetrien in Mustern prüfen"],
+          tipEn: "Set a point and a shift. Blue is the start, green is where it ends up.", tipDe: "Lege einen Punkt und eine Verschiebung fest. Blau ist der Start, grün das Ziel.",
+          defaults: { px: 2, py: 3, dx: 2, dy: -1 },
+          controls: [
+            { key: "px", labelEn: "Start x", labelDe: "Start x", min: -5, max: 5, step: 1 },
+            { key: "py", labelEn: "Start y", labelDe: "Start y", min: -5, max: 5, step: 1 },
+            { key: "dx", labelEn: "Shift right/left", labelDe: "Verschiebung rechts/links", min: -4, max: 4, step: 1 },
+            { key: "dy", labelEn: "Shift up/down", labelDe: "Verschiebung hoch/runter", min: -4, max: 4, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const cx = w / 2, cy = h / 2, sc = 22;
+            ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+            for (let g = -6; g <= 6; g++) {
+              ctx.beginPath(); ctx.moveTo(cx + g * sc, cy - 6 * sc); ctx.lineTo(cx + g * sc, cy + 6 * sc); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(cx - 9 * sc, cy + g * sc); ctx.lineTo(cx + 9 * sc, cy + g * sc); ctx.stroke();
+            }
+            ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx - 9 * sc, cy); ctx.lineTo(cx + 9 * sc, cy); ctx.moveTo(cx, cy - 6 * sc); ctx.lineTo(cx, cy + 6 * sc); ctx.stroke();
+            const nx = s.px + s.dx, ny = s.py + s.dy;
+            ctx.strokeStyle = "#fbbf24"; ctx.setLineDash([5, 5]);
+            ctx.beginPath(); ctx.moveTo(cx + s.px * sc, cy - s.py * sc); ctx.lineTo(cx + nx * sc, cy - ny * sc); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = "#22d3ee"; ctx.beginPath(); ctx.arc(cx + s.px * sc, cy - s.py * sc, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#34d399"; ctx.beginPath(); ctx.arc(cx + nx * sc, cy - ny * sc, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#e2e8f0"; ctx.font = "700 13px 'JetBrains Mono', monospace"; ctx.textAlign = "left";
+            const sep = lang === "de" ? " | " : ", ";
+            ctx.fillText(`(${s.px}${sep}${s.py}) → (${nx}${sep}${ny})`, 16, 22);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const x = randInt(-4, 4), y = randInt(-4, 4), dx = randInt(1, 3), dy = randInt(1, 3);
+              return { en: `Move the point (${x}, ${y}) ${dx} to the right and ${dy} up. What is the new x-coordinate?`,
+                de: `Verschiebe den Punkt (${x} | ${y}) um ${dx} nach rechts und ${dy} nach oben. Wie lautet die neue x-Koordinate?`,
+                accept: [x + dx], unit: "", kbd: "text",
+                hintEn: `Only right/left changes x: ${x} + ${dx}.`, hintDe: `Nur rechts/links ändert x: ${x} + ${dx}.` };
+            }
+            if (tm === 2) {
+              const x = randInt(-5, 5), y = pickOne([-4, -2, 2, 4, 5]);
+              return { en: `Reflect the point (${x}, ${y}) in the x-axis. What is the new y-coordinate?`,
+                de: `Spiegle den Punkt (${x} | ${y}) an der x-Achse. Wie lautet die neue y-Koordinate?`,
+                accept: [-y], unit: "", kbd: "text",
+                hintEn: `In the x-axis, x stays the same and y changes sign: ${y} becomes ${-y}.`, hintDe: `An der x-Achse bleibt x gleich und y wechselt das Vorzeichen: ${y} wird zu ${-y}.` };
+            }
+            const x = randInt(-3, 3), y = randInt(-3, 3), dx = pickOne([-2, 2, 3]), dy = pickOne([-2, 1, 2]);
+            return { en: `A game character at (${x}, ${y}) moves by (${dx}, ${dy}) and is then reflected in the x-axis. What is its new y-coordinate?`,
+              de: `Eine Spielfigur bei (${x} | ${y}) wird um (${dx} | ${dy}) verschoben und dann an der x-Achse gespiegelt. Wie lautet die neue y-Koordinate?`,
+              accept: [-(y + dy)], unit: "", kbd: "text",
+              hintEn: `After the move y = ${y} + (${dy}) = ${y + dy}. The reflection makes it ${-(y + dy)}.`,
+              hintDe: `Nach der Verschiebung ist y = ${y} + (${dy}) = ${y + dy}. Die Spiegelung macht daraus ${-(y + dy)}.` };
+          }
+        },
+
+        // ---------------- ADVANCED (ages 12–13) ----------------
+        {
+          id: "m2_algebra", tier: "advanced",
+          vocabEn: "like terms = gleichartige Terme", vocabDe: "gleichartige Terme = like terms",
+          titleEn: "Expressions & Simplifying", titleDe: "Terme aufstellen & vereinfachen",
+          storyEn: "If one notebook costs x euros, then 3 notebooks plus 2 notebooks cost 3x + 2x = 5x. You can only combine tiles of the same kind: x-tiles with x-tiles, number tiles with number tiles.",
+          storyDe: "Kostet ein Heft x Euro, dann kosten 3 Hefte plus 2 Hefte 3x + 2x = 5x. Zusammenfassen kannst du nur gleiche Kacheln: x mit x und Zahlen mit Zahlen.",
+          usesEn: ["Writing a formula for a cost when the price can change", "Shortening long lists of repeated items", "Getting equations ready to solve"],
+          usesDe: ["Eine Formel für Kosten mit wechselndem Preis aufstellen", "Lange Listen mit gleichen Posten kürzen", "Gleichungen zum Lösen vorbereiten"],
+          tipEn: "Change the numbers of x-tiles and unit tiles. Like tiles join up.", tipDe: "Ändere die Anzahl der x-Kacheln und Einer-Kacheln. Gleiche Kacheln rücken zusammen.",
+          defaults: { x1: 3, x2: 2, c1: 4, c2: 1 },
+          controls: [
+            { key: "x1", labelEn: "First x-tiles", labelDe: "Erste x-Kacheln", min: 1, max: 6, step: 1 },
+            { key: "c1", labelEn: "First number", labelDe: "Erste Zahl", min: 0, max: 8, step: 1 },
+            { key: "x2", labelEn: "Second x-tiles", labelDe: "Zweite x-Kacheln", min: 0, max: 5, step: 1 },
+            { key: "c2", labelEn: "Second number", labelDe: "Zweite Zahl", min: 0, max: 8, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const sx = s.x1 + s.x2, sc = s.c1 + s.c2;
+            ctx.textAlign = "left"; ctx.font = "800 18px 'JetBrains Mono', monospace";
+            ctx.fillStyle = "#e2e8f0"; ctx.fillText(`${s.x1}x + ${s.c1} + ${s.x2}x + ${s.c2}`, 26, 42);
+            ctx.fillStyle = "#34d399"; ctx.fillText(`= ${sx}x + ${sc}`, 26, 74);
+            for (let i = 0; i < sx; i++) {
+              const tx = 26 + i * 44;
+              ctx.fillStyle = i < s.x1 ? "#22d3ee" : "#67e8f9"; roundRect(ctx, tx, 98, 36, 72, 6); ctx.fill();
+              ctx.fillStyle = "#070d1a"; ctx.font = "800 15px 'JetBrains Mono', monospace"; ctx.fillText("x", tx + 13, 140);
+            }
+            for (let j = 0; j < sc; j++) {
+              const cx = 26 + (j % 14) * 34, cy = 190 + Math.floor(j / 14) * 34;
+              ctx.fillStyle = j < s.c1 ? "#fbbf24" : "#fcd34d"; roundRect(ctx, cx, cy, 28, 28, 5); ctx.fill();
+              ctx.fillStyle = "#070d1a"; ctx.font = "800 12px 'JetBrains Mono', monospace"; ctx.fillText("1", cx + 10, cy + 19);
+            }
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const a = randInt(2, 7), b = randInt(2, 6);
+              return { en: `Simplify ${a}x + ${b}x. (Write it like 5x)`, de: `Vereinfache ${a}x + ${b}x. (Schreibe wie 5x)`,
+                accept: linExpr(a + b, 0), unit: "", kbd: "text",
+                hintEn: `Add the numbers in front of x: ${a} + ${b}.`, hintDe: `Addiere die Zahlen vor dem x: ${a} + ${b}.` };
+            }
+            if (tm === 2) {
+              const a = randInt(3, 8), b = randInt(2, 9), c = randInt(1, 5), d = randInt(1, 7);
+              return { en: `Simplify ${a}x + ${b} + ${c}x + ${d}. (Write it like 6x + 9)`, de: `Vereinfache ${a}x + ${b} + ${c}x + ${d}. (Schreibe wie 6x + 9)`,
+                accept: linExpr(a + c, b + d), unit: "", kbd: "text",
+                hintEn: `x-terms: ${a}x + ${c}x = ${a + c}x. Numbers: ${b} + ${d} = ${b + d}.`, hintDe: `x-Terme: ${a}x + ${c}x = ${a + c}x. Zahlen: ${b} + ${d} = ${b + d}.` };
+            }
+            const a = randInt(5, 9), c = randInt(2, a - 2), b = randInt(2, 6), e = randInt(2, 6);
+            return { en: `A shop sells x-euro T-shirts. Lena buys ${a} and returns ${c}. She also pays €${b} for a bag and €${e} for delivery. Simplify her total ${a}x + ${b} − ${c}x + ${e}. (Write it like 2x + 7)`,
+              de: `Ein Laden verkauft T-Shirts zu x Euro. Lena kauft ${a} und gibt ${c} zurück. Dazu zahlt sie ${b} € für eine Tasche und ${e} € Versand. Vereinfache ${a}x + ${b} − ${c}x + ${e}. (Schreibe wie 2x + 7)`,
+              accept: linExpr(a - c, b + e), unit: "", kbd: "text",
+              hintEn: `${a}x − ${c}x = ${a - c}x and ${b} + ${e} = ${b + e}.`, hintDe: `${a}x − ${c}x = ${a - c}x und ${b} + ${e} = ${b + e}.` };
+          }
+        },
+        {
+          id: "m2_equations", tier: "advanced",
+          vocabEn: "equation = Gleichung, solve = lösen", vocabDe: "Gleichung = equation, lösen = solve",
+          titleEn: "Solving Linear Equations", titleDe: "Lineare Gleichungen lösen",
+          storyEn: "An equation is like a balanced scale. Whatever you do to one side, you do to the other, until x stands alone. A taxi charges €4 plus €2 per km and the ride cost €14: 2x + 4 = 14, so x = 5 km.",
+          storyDe: "Eine Gleichung ist wie eine Waage im Gleichgewicht. Was du auf einer Seite machst, machst du auch auf der anderen, bis x allein steht. Ein Taxi kostet 4 € plus 2 € pro km, die Fahrt kostete 14 €: 2x + 4 = 14, also x = 5 km.",
+          usesEn: ["Finding an unknown price from a total and a fixed fee", "Solving number puzzles", "Planning backwards from a savings target"],
+          usesDe: ["Einen unbekannten Preis aus Gesamtpreis und Grundgebühr finden", "Zahlenrätsel lösen", "Rückwärts von einem Sparziel planen"],
+          tipEn: "Change x, a and b and see that both sides of the scale stay equal.", tipDe: "Ändere x, a und b und sieh, dass beide Seiten der Waage gleich bleiben.",
+          defaults: { xVal: 5, mult: 2, addVal: 4 },
+          controls: [
+            { key: "xVal", labelEn: "Hidden x", labelDe: "Verstecktes x", min: 1, max: 12, step: 1 },
+            { key: "mult", labelEn: "a in ax + b", labelDe: "a in ax + b", min: 2, max: 5, step: 1 },
+            { key: "addVal", labelEn: "b in ax + b", labelDe: "b in ax + b", min: 1, max: 10, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const rhs = s.mult * s.xVal + s.addVal;
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#22d3ee"; ctx.font = "800 22px 'JetBrains Mono', monospace"; ctx.fillText(`${s.mult}x + ${s.addVal} = ${rhs}`, w / 2, 44);
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath(); ctx.moveTo(w / 2, 150); ctx.lineTo(w / 2 - 28, 205); ctx.lineTo(w / 2 + 28, 205); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(70, 150); ctx.lineTo(w - 70, 150); ctx.stroke();
+            ctx.fillStyle = "#13203a"; roundRect(ctx, 80, 92, 160, 50, 10); ctx.fill(); roundRect(ctx, w - 240, 92, 160, 50, 10); ctx.fill();
+            ctx.fillStyle = "#34d399"; ctx.font = "700 16px 'JetBrains Mono', monospace";
+            ctx.fillText(`${s.mult}x + ${s.addVal}`, 160, 124); ctx.fillText(String(rhs), w - 160, 124);
+            ctx.fillStyle = "#cbd5e1"; ctx.font = "600 13px 'JetBrains Mono', monospace";
+            ctx.fillText(`− ${s.addVal}: ${s.mult}x = ${rhs - s.addVal}   ÷ ${s.mult}: x = ${s.xVal}`, w / 2, 244);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const x = randInt(3, 15), b = randInt(2, 12);
+              return { en: `Solve for x: x + ${b} = ${x + b}`, de: `Löse nach x auf: x + ${b} = ${x + b}`, accept: [x], unit: "",
+                hintEn: `Subtract ${b} on both sides: x = ${x + b} − ${b}.`, hintDe: `Ziehe auf beiden Seiten ${b} ab: x = ${x + b} − ${b}.` };
+            }
+            if (tm === 2) {
+              const a = randInt(2, 5), x = randInt(3, 10), b = randInt(2, 9), r = a * x + b;
+              return { en: `Solve for x: ${a}x + ${b} = ${r}`, de: `Löse nach x auf: ${a}x + ${b} = ${r}`, accept: [x], unit: "",
+                hintEn: `Subtract ${b} first (${a}x = ${r - b}), then divide by ${a}.`, hintDe: `Erst ${b} abziehen (${a}x = ${r - b}), dann durch ${a} teilen.` };
+            }
+            const fee = randInt(3, 6), per = randInt(2, 4), km = randInt(4, 12), total = fee + per * km;
+            return { en: `A taxi charges €${fee} plus €${per} per km. A ride costs €${total}. How many km long was the ride? (Solve ${per}x + ${fee} = ${total})`,
+              de: `Ein Taxi kostet ${fee} € Grundgebühr plus ${per} € pro km. Eine Fahrt kostet ${total} €. Wie viele km war die Fahrt lang? (Löse ${per}x + ${fee} = ${total})`,
+              accept: [km], unit: "km",
+              hintEn: `${total} − ${fee} = ${total - fee}, then ${total - fee} ÷ ${per}.`, hintDe: `${total} − ${fee} = ${total - fee}, dann ${total - fee} : ${per}.` };
+          }
+        },
+        {
+          id: "m2_sequences", tier: "advanced",
+          vocabEn: "sequence = Zahlenfolge, nth term = n-tes Glied", vocabDe: "Zahlenfolge = sequence, n-tes Glied = nth term",
+          titleEn: "Sequences & the nth Term", titleDe: "Zahlenfolgen & das n-te Glied",
+          storyEn: "A tile pattern grows by 3 tiles each step: 4, 7, 10, 13 … The rule 3n + 1 tells you the number of tiles in any step without drawing them all.",
+          storyDe: "Ein Fliesenmuster wächst pro Schritt um 3 Fliesen: 4, 7, 10, 13 … Die Regel 3n + 1 sagt dir die Fliesenzahl in jedem Schritt, ohne alles zu zeichnen.",
+          usesEn: ["Predicting later steps of a growing pattern", "Counting seats in row n of a theatre", "Spotting rules in tables of data"],
+          usesDe: ["Spätere Schritte eines Musters vorhersagen", "Plätze in Reihe n eines Theaters zählen", "Regeln in Tabellen erkennen"],
+          tipEn: "Change the step m, the offset c and the position n.", tipDe: "Ändere den Schritt m, den Versatz c und die Position n.",
+          defaults: { m: 3, c: 1, n: 5 },
+          controls: [
+            { key: "m", labelEn: "Step m (rule mn + c)", labelDe: "Schritt m (Regel mn + c)", min: 2, max: 7, step: 1 },
+            { key: "c", labelEn: "Offset c", labelDe: "Versatz c", min: -2, max: 6, step: 1 },
+            { key: "n", labelEn: "Position n", labelDe: "Position n", min: 1, max: 5, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const sign = s.c >= 0 ? `+ ${s.c}` : `− ${Math.abs(s.c)}`;
+            ctx.textAlign = "left"; ctx.fillStyle = "#22d3ee"; ctx.font = "800 18px 'JetBrains Mono', monospace";
+            ctx.fillText((lang === "de" ? "Regel: " : "Rule: ") + `${s.m}n ${sign}`, 26, 40);
+            for (let i = 1; i <= 5; i++) {
+              const val = s.m * i + s.c, bx = 26 + (i - 1) * 104, on = i === s.n;
+              ctx.fillStyle = on ? "#fbbf24" : "#13203a"; ctx.strokeStyle = on ? "#fbbf24" : "#334155"; ctx.lineWidth = 2;
+              roundRect(ctx, bx, 64, 88, 64, 10); ctx.fill(); ctx.stroke();
+              ctx.textAlign = "center"; ctx.fillStyle = on ? "#070d1a" : "#f8fafc"; ctx.font = "800 22px 'JetBrains Mono', monospace";
+              ctx.fillText(String(val), bx + 44, 106);
+              ctx.fillStyle = "#94a3b8"; ctx.font = "700 12px Nunito, sans-serif"; ctx.fillText(`n = ${i}`, bx + 44, 146);
+              if (i < 5) { ctx.fillStyle = "#34d399"; ctx.font = "700 12px 'JetBrains Mono', monospace"; ctx.fillText(`+${s.m}`, bx + 96, 58); }
+            }
+            ctx.textAlign = "left"; ctx.fillStyle = "#34d399"; ctx.font = "800 16px 'JetBrains Mono', monospace";
+            ctx.fillText(`n = ${s.n}: ${s.m} × ${s.n} ${sign} = ${s.m * s.n + s.c}`, 26, 196);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const st = randInt(5, 20), sp = randInt(3, 8), seq = [0, 1, 2, 3].map((k) => st + sp * k);
+              return { en: `What comes next: ${seq.join(", ")}, …?`, de: `Welche Zahl kommt als Nächstes: ${seq.join(", ")}, …?`, accept: [st + sp * 4], unit: "",
+                hintEn: `Each term goes up by ${sp}. Add ${sp} to ${seq[3]}.`, hintDe: `Jedes Glied wird um ${sp} größer. Addiere ${sp} zu ${seq[3]}.` };
+            }
+            if (tm === 2) {
+              const m = randInt(2, 6), c = randInt(1, 5), n = randInt(6, 10);
+              return { en: `The rule of a sequence is ${m}n + ${c}. What is term number ${n}?`, de: `Die Regel einer Folge lautet ${m}n + ${c}. Wie heißt das ${n}. Glied?`,
+                accept: [m * n + c], unit: "",
+                hintEn: `Put n = ${n} into the rule: ${m} × ${n} + ${c}.`, hintDe: `Setze n = ${n} in die Regel ein: ${m} · ${n} + ${c}.` };
+            }
+            const m = randInt(3, 6), c = randInt(2, 7), n = randInt(10, 15);
+            return { en: `A theatre has ${m + c} seats in row 1, and every row has ${m} more seats than the row in front (rule ${m}n + ${c}). How many seats are in row ${n}?`,
+              de: `Ein Theater hat in Reihe 1 genau ${m + c} Plätze, jede Reihe hat ${m} Plätze mehr als die davor (Regel ${m}n + ${c}). Wie viele Plätze hat Reihe ${n}?`,
+              accept: [m * n + c], unit: "",
+              hintEn: `${m} × ${n} = ${m * n}, then add ${c}.`, hintDe: `${m} · ${n} = ${m * n}, dann ${c} addieren.` };
+          }
+        },
+        {
+          id: "m2_volume", tier: "advanced",
+          vocabEn: "volume = Volumen, surface area = Oberfläche", vocabDe: "Volumen = volume, Oberfläche = surface area",
+          titleEn: "Volume & Surface Area of Cuboids", titleDe: "Volumen & Oberfläche von Quadern",
+          storyEn: "A parcel has a length, a width and a height. Its volume (l × w × h) tells you how much fits inside. Its surface area tells you how much wrapping paper covers all 6 faces.",
+          storyDe: "Ein Paket hat Länge, Breite und Höhe. Das Volumen (l · b · h) sagt dir, wie viel hineinpasst. Die Oberfläche sagt dir, wie viel Papier alle 6 Seiten bedeckt.",
+          usesEn: ["Checking whether a parcel fits in a locker", "Estimating wrapping paper for a box", "Comparing how much water tanks hold"],
+          usesDe: ["Prüfen, ob ein Paket in ein Fach passt", "Geschenkpapier für eine Schachtel abschätzen", "Vergleichen, wie viel Wasser in Behälter passt"],
+          tipEn: "Change length, width and height. Each small cube is 1 cm³.", tipDe: "Ändere Länge, Breite und Höhe. Jeder kleine Würfel ist 1 cm³.",
+          defaults: { l: 4, w: 3, h: 2 },
+          controls: [
+            { key: "l", labelEn: "Length l (cm)", labelDe: "Länge l (cm)", min: 2, max: 8, step: 1 },
+            { key: "w", labelEn: "Width w (cm)", labelDe: "Breite b (cm)", min: 2, max: 6, step: 1 },
+            { key: "h", labelEn: "Height h (cm)", labelDe: "Höhe h (cm)", min: 2, max: 6, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const vol = s.l * s.w * s.h, sa = 2 * (s.l * s.w + s.l * s.h + s.w * s.h);
+            const u = 22, dx = 11, dy = 8, ox = 40, oy = 250;
+            // Draw unit cubes back-to-front so the cuboid looks solid
+            for (let k = s.w - 1; k >= 0; k--) {
+              for (let j = 0; j < s.h; j++) {
+                for (let i = 0; i < s.l; i++) {
+                  const x = ox + i * u + k * dx, y = oy - (j + 1) * u - k * dy;
+                  ctx.fillStyle = "#0e7490"; ctx.fillRect(x, y, u, u);
+                  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1; ctx.strokeRect(x, y, u, u);
+                  if (j === s.h - 1) {
+                    ctx.fillStyle = "#155e75"; ctx.beginPath();
+                    ctx.moveTo(x, y); ctx.lineTo(x + dx, y - dy); ctx.lineTo(x + u + dx, y - dy); ctx.lineTo(x + u, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+                  }
+                  if (i === s.l - 1) {
+                    ctx.fillStyle = "#164e63"; ctx.beginPath();
+                    ctx.moveTo(x + u, y); ctx.lineTo(x + u + dx, y - dy); ctx.lineTo(x + u + dx, y + u - dy); ctx.lineTo(x + u, y + u); ctx.closePath(); ctx.fill(); ctx.stroke();
+                  }
+                }
+              }
+            }
+            ctx.textAlign = "left"; ctx.font = "800 16px 'JetBrains Mono', monospace";
+            ctx.fillStyle = "#f8fafc"; ctx.fillText(`V = ${s.l} × ${s.w} × ${s.h} = ${vol} cm³`, 290, 80);
+            ctx.fillStyle = "#fbbf24"; ctx.fillText(`${lang === "de" ? "O" : "SA"} = ${sa} cm²`, 290, 116);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "600 12px Nunito, sans-serif";
+            ctx.fillText(lang === "de" ? "O = 2 · (l·b + l·h + b·h)" : "SA = 2 × (lw + lh + wh)", 290, 146);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const l = randInt(2, 6), b = randInt(2, 5), hh = randInt(2, 5);
+              return { en: `A box measures ${l} cm × ${b} cm × ${hh} cm. What is its volume in cm³?`, de: `Eine Schachtel misst ${l} cm · ${b} cm · ${hh} cm. Wie groß ist ihr Volumen in cm³?`,
+                accept: [l * b * hh], unit: "cm³",
+                hintEn: `Volume = ${l} × ${b} × ${hh}.`, hintDe: `Volumen = ${l} · ${b} · ${hh}.` };
+            }
+            if (tm === 2) {
+              const l = randInt(3, 6), b = randInt(2, 5), hh = randInt(2, 4), sa = 2 * (l * b + l * hh + b * hh);
+              return { en: `How much wrapping paper (in cm²) covers a ${l} cm × ${b} cm × ${hh} cm box exactly?`, de: `Wie viel Geschenkpapier (in cm²) bedeckt eine Schachtel mit ${l} cm · ${b} cm · ${hh} cm genau?`,
+                accept: [sa], unit: "cm²",
+                hintEn: `2 × (${l}×${b} + ${l}×${hh} + ${b}×${hh}) = 2 × ${l * b + l * hh + b * hh}.`, hintDe: `2 · (${l}·${b} + ${l}·${hh} + ${b}·${hh}) = 2 · ${l * b + l * hh + b * hh}.` };
+            }
+            const l = randInt(4, 7), b = randInt(3, 5), hh = randInt(3, 5), vol = l * b * hh, pour = randInt(10, vol - 10);
+            return { en: `A fish tank is ${l} dm × ${b} dm × ${hh} dm. You pour in ${pour} litres of water (1 dm³ = 1 litre). How many more litres fit in?`,
+              de: `Ein Aquarium misst ${l} dm · ${b} dm · ${hh} dm. Du füllst ${pour} Liter Wasser ein (1 dm³ = 1 Liter). Wie viele Liter passen noch hinein?`,
+              accept: [vol - pour], unit: "L",
+              hintEn: `Full tank: ${l} × ${b} × ${hh} = ${vol} litres. Subtract ${pour}.`, hintDe: `Volles Becken: ${l} · ${b} · ${hh} = ${vol} Liter. Ziehe ${pour} ab.` };
+          }
+        },
+        {
+          id: "m2_stats", tier: "advanced",
+          vocabEn: "mean = Mittelwert, median = Median, range = Spannweite", vocabDe: "Mittelwert = mean, Median = median, Spannweite = range",
+          titleEn: "Mean, Median, Mode & Range", titleDe: "Mittelwert, Median, Modalwert & Spannweite",
+          storyEn: "The mean is the fair share (total ÷ count). The median is the middle value once the data is sorted. The mode is the value that appears most often. The range is the largest minus the smallest.",
+          storyDe: "Der Mittelwert ist der gerechte Anteil (Summe : Anzahl). Der Median ist der mittlere Wert der geordneten Daten. Der Modalwert kommt am häufigsten vor. Die Spannweite ist der größte minus der kleinste Wert.",
+          usesEn: ["Summing up sports scores fairly", "Spotting outliers that pull the mean away", "Seeing how much temperatures or times vary"],
+          usesDe: ["Sportergebnisse gerecht zusammenfassen", "Ausreißer erkennen, die den Mittelwert verschieben", "Sehen, wie stark Temperaturen oder Zeiten schwanken"],
+          tipEn: "Change the four values. The dashed line shows the mean.", tipDe: "Ändere die vier Werte. Die gestrichelte Linie zeigt den Mittelwert.",
+          defaults: { v1: 4, v2: 6, v3: 8, v4: 10 },
+          controls: [
+            { key: "v1", labelEn: "Value 1", labelDe: "Wert 1", min: 1, max: 15, step: 1 },
+            { key: "v2", labelEn: "Value 2", labelDe: "Wert 2", min: 1, max: 15, step: 1 },
+            { key: "v3", labelEn: "Value 3", labelDe: "Wert 3", min: 1, max: 15, step: 1 },
+            { key: "v4", labelEn: "Value 4", labelDe: "Wert 4", min: 1, max: 15, step: 1 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const arr = [s.v1, s.v2, s.v3, s.v4], sorted = arr.slice().sort((a, b) => a - b);
+            const mean = arr.reduce((a, b) => a + b, 0) / 4, median = (sorted[1] + sorted[2]) / 2, range = sorted[3] - sorted[0];
+            const base = 210, unit = 11;
+            arr.forEach((val, i) => {
+              const bx = 46 + i * 80, bh = val * unit;
+              ctx.fillStyle = "#22d3ee"; roundRect(ctx, bx, base - bh, 50, bh, 6); ctx.fill();
+              ctx.fillStyle = "#f8fafc"; ctx.font = "800 13px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.fillText(String(val), bx + 25, base - bh - 6);
+            });
+            ctx.strokeStyle = "#fbbf24"; ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(36, base - mean * unit); ctx.lineTo(370, base - mean * unit); ctx.stroke(); ctx.setLineDash([]);
+            ctx.textAlign = "left"; ctx.font = "800 14px 'JetBrains Mono', monospace";
+            ctx.fillStyle = "#fbbf24"; ctx.fillText((lang === "de" ? "Mittelwert: " : "Mean: ") + fmtNum(mean, 2), 390, 80);
+            ctx.fillStyle = "#34d399"; ctx.fillText("Median: " + fmtNum(median, 2), 390, 110);
+            ctx.fillStyle = "#a78bfa"; ctx.fillText((lang === "de" ? "Spannweite: " : "Range: ") + range, 390, 140);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const b = randInt(2, 8), nums = shuffle([b, b + 2, b + 4, b + 6]), sum = nums.reduce((x, y) => x + y, 0);
+              return { en: `Four friends scored ${nums.join(", ")} points. What is the mean score?`, de: `Vier Freunde haben ${nums.join(", ")} Punkte erzielt. Wie groß ist der Mittelwert?`,
+                accept: [sum / 4], unit: "",
+                hintEn: `The total is ${sum}. Divide by 4.`, hintDe: `Die Summe ist ${sum}. Teile durch 4.` };
+            }
+            if (tm === 2) {
+              const nums = shuffle([randInt(2, 6), randInt(7, 11), randInt(12, 18), randInt(19, 25), randInt(26, 32)]), sorted = nums.slice().sort((a, b) => a - b);
+              return { en: `Find the median of: ${nums.join(", ")}`, de: `Bestimme den Median von: ${nums.join(", ")}`, accept: [sorted[2]], unit: "",
+                hintEn: `Sort them first: ${sorted.join(", ")}. The middle value is the median.`, hintDe: `Ordne zuerst: ${sorted.join(", ")}. Der mittlere Wert ist der Median.` };
+            }
+            const temps = shuffle([randInt(-4, 2), randInt(3, 8), randInt(9, 14), randInt(15, 22)]);
+            const mx = Math.max(...temps), mn = Math.min(...temps);
+            const fmtT = (v) => (v < 0 ? `−${Math.abs(v)}` : String(v));
+            return { en: `The temperatures one week in spring were ${temps.map(fmtT).join(" °C, ")} °C. What is the range in °C?`,
+              de: `Die Temperaturen in einer Frühlingswoche waren ${temps.map(fmtT).join(" °C, ")} °C. Wie groß ist die Spannweite in °C?`,
+              accept: [mx - mn], unit: "°C",
+              hintEn: `Largest minus smallest: ${fmtT(mx)} − (${fmtT(mn)}) = ${mx - mn}.`, hintDe: `Größter minus kleinster Wert: ${fmtT(mx)} − (${fmtT(mn)}) = ${mx - mn}.` };
+          }
+        },
+        {
+          id: "m2_probability", tier: "advanced",
+          vocabEn: "probability = Wahrscheinlichkeit", vocabDe: "Wahrscheinlichkeit = probability",
+          titleEn: "Probability & Experiments", titleDe: "Wahrscheinlichkeit & Zufallsversuche",
+          storyEn: "When all outcomes are equally likely, probability = favourable outcomes ÷ all outcomes. A fair die shows a 4 with probability 1/6. Roll it 60 times and you expect about 10 fours.",
+          storyDe: "Sind alle Ergebnisse gleich wahrscheinlich, gilt: Wahrscheinlichkeit = günstige Ergebnisse : alle Ergebnisse. Ein fairer Würfel zeigt eine 4 mit der Wahrscheinlichkeit 1/6. Bei 60 Würfen erwartest du etwa 10 Vieren.",
+          usesEn: ["Judging whether a game or spinner is fair", "Comparing expected and real results", "Understanding chances in weather forecasts"],
+          usesDe: ["Einschätzen, ob ein Spiel oder Glücksrad fair ist", "Erwartete und echte Ergebnisse vergleichen", "Wahrscheinlichkeiten im Wetterbericht verstehen"],
+          tipEn: "Change the number of winning slices and press spin to run an experiment.", tipDe: "Ändere die Gewinnfelder und starte einen Versuch.",
+          defaults: { slices: 8, targetSlices: 2, trials: 40 },
+          controls: [
+            { key: "slices", labelEn: "Slices on the spinner", labelDe: "Felder auf dem Glücksrad", min: 4, max: 12, step: 2 },
+            { key: "targetSlices", labelEn: "Winning (green) slices", labelDe: "Gewinnfelder (grün)", min: 1, max: 4, step: 1 },
+            { key: "trials", labelEn: "Number of spins", labelDe: "Anzahl der Drehungen", min: 10, max: 100, step: 10 }
+          ],
+          drawVisual(ctx, w, h, s) {
+            bg(ctx, w, h);
+            const tgt = Math.min(s.targetSlices, s.slices - 1), p = tgt / s.slices;
+            // simulated experiment: deterministic per setting so the picture does not flicker
+            let seed = s.slices * 131 + tgt * 17 + s.trials * 7, hits = 0;
+            for (let i = 0; i < s.trials; i++) { seed = (seed * 9301 + 49297) % 233280; if (seed / 233280 < p) hits++; }
+            const sx = 120, sy = 140, r = 90;
+            for (let i = 0; i < s.slices; i++) {
+              const a0 = (i * Math.PI * 2) / s.slices - Math.PI / 2, a1 = ((i + 1) * Math.PI * 2) / s.slices - Math.PI / 2;
+              ctx.fillStyle = i < tgt ? "#34d399" : i % 2 === 0 ? "#1e293b" : "#334155";
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, r, a0, a1); ctx.closePath(); ctx.fill();
+              ctx.strokeStyle = "#0b1324"; ctx.lineWidth = 2; ctx.stroke();
+            }
+            ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.moveTo(sx, sy - r - 12); ctx.lineTo(sx - 8, sy - r - 26); ctx.lineTo(sx + 8, sy - r - 26); ctx.closePath(); ctx.fill();
+            ctx.textAlign = "left"; ctx.font = "800 16px 'JetBrains Mono', monospace";
+            ctx.fillStyle = "#f8fafc"; ctx.fillText(`P(${lang === "de" ? "grün" : "green"}) = ${tgt}/${s.slices} ≈ ${fmtNum(p * 100, 1)} %`, 240, 80);
+            ctx.fillStyle = "#fbbf24"; ctx.fillText((lang === "de" ? "Erwartet: " : "Expected: ") + fmtNum(p * s.trials, 1) + ` / ${s.trials}`, 240, 116);
+            ctx.fillStyle = "#22d3ee"; ctx.fillText((lang === "de" ? "Versuch: " : "Experiment: ") + `${hits} / ${s.trials}`, 240, 152);
+            ctx.fillStyle = "#94a3b8"; ctx.font = "600 12px Nunito, sans-serif";
+            ctx.fillText(lang === "de" ? "Je mehr Versuche, desto näher kommt das Ergebnis der Erwartung." : "The more spins, the closer the result gets to the expected value.", 240, 186);
+          },
+          makeQuestion(tm) {
+            if (tm === 1) {
+              const total = pickOne([6, 8, 10]), fav = randInt(1, 3);
+              return { en: `A spinner has ${total} equal slices and ${fav} of them are green. What is the probability of landing on green? Write it as a fraction.`,
+                de: `Ein Glücksrad hat ${total} gleich große Felder, ${fav} davon sind grün. Wie groß ist die Wahrscheinlichkeit für Grün? Schreibe sie als Bruch.`,
+                accept: [fracStr(fav, total)], unit: "", kbd: "text",
+                hintEn: `Favourable (${fav}) over all (${total}).`, hintDe: `Günstige (${fav}) durch alle (${total}).` };
+            }
+            if (tm === 2) {
+              const trials = pickOne([60, 120, 180]);
+              return { en: `You roll a fair die ${trials} times. About how many times do you expect a 5?`, de: `Du würfelst ${trials}-mal mit einem fairen Würfel. Wie oft erwartest du ungefähr eine 5?`,
+                accept: [trials / 6], unit: "",
+                hintEn: `P(5) = 1/6, so expect ${trials} ÷ 6.`, hintDe: `P(5) = 1/6, also erwartest du ${trials} : 6.` };
+            }
+            const r = randInt(3, 6), bl = randInt(3, 7), g = randInt(2, 4), sum = r + bl + g;
+            return { en: `A bag holds ${r} red, ${bl} blue and ${g} green marbles. You take one without looking. What is the probability that it is NOT red? Write it as a fraction.`,
+              de: `In einem Beutel sind ${r} rote, ${bl} blaue und ${g} grüne Murmeln. Du ziehst eine, ohne hinzusehen. Wie groß ist die Wahrscheinlichkeit, dass sie NICHT rot ist? Schreibe sie als Bruch.`,
+              accept: [fracStr(bl + g, sum)], unit: "", kbd: "text",
+              hintEn: `Not red = ${bl} + ${g} = ${bl + g} marbles out of ${sum}.`, hintDe: `Nicht rot = ${bl} + ${g} = ${bl + g} Murmeln von ${sum}.` };
+          }
+        }
+      ];
+
+      function getTopicById(id) { return TOPICS.find((tp) => tp.id === id) || TOPICS[0]; }
+
+      // Question mix per level. The 4th question at Level 3 is flagged as multi-step.
+      const MASTERY_PLAN = { 1: [1, 1, 2], 2: [1, 2, 3], 3: [2, 3, 3, 3] };
+      const BOSS_PLAN = [2, 3, 3, 3];
+      function buildSet(tp, plan, markLastMulti) {
+        return plan.map((tm, i) => {
+          const q = tp.makeQuestion(tm);
+          if (markLastMulti && i === plan.length - 1) q.multi = true;
+          return q;
+        });
+      }
+
+      // =========================================================================
+      // 5. GAMIFICATION: POPUPS, BADGES, XP & COINS
+      // =========================================================================
+      const el = (id) => document.getElementById(id);
+
+      function showDeltaPopup(text, colorClass) {
+        const host = el("floating-deltas");
+        if (!host) return;
+        const d = document.createElement("div");
+        d.className = "float-delta px-3 py-1.5 rounded-xl bg-slate-900/95 border border-slate-700 font-mono-num font-extrabold text-sm shadow-lg " + (colorClass || "text-cyan-300");
+        d.textContent = text;
+        host.appendChild(d);
+        setTimeout(() => d.remove(), 1400);
+      }
+
+      function awardBadge(badgeId) {
+        if (!badgeId || profile.badges.includes(badgeId)) return;
+        profile.badges.push(badgeId);
+        saveProfile();
+        const def = BADGE_DEFS.find((b) => b.id === badgeId);
+        updateHud();
+        if (!def) return;
+        const toast = document.createElement("div");
+        toast.className = "badge-toast p-3.5 rounded-2xl bg-slate-900 border-2 border-amber-400/70 shadow-2xl flex items-center gap-3";
+        const ic = document.createElement("span"); ic.className = "text-2xl"; ic.textContent = def.icon;
+        const wrap = document.createElement("div");
+        const tl = document.createElement("div"); tl.className = "font-display font-bold text-sm text-amber-300";
+        tl.textContent = (lang === "de" ? "Abzeichen freigeschaltet: " : "Badge unlocked: ") + (lang === "de" ? def.de : def.en);
+        const ds = document.createElement("div"); ds.className = "text-xs text-slate-300"; ds.textContent = lang === "de" ? def.descDe : def.descEn;
+        wrap.appendChild(tl); wrap.appendChild(ds); toast.appendChild(ic); toast.appendChild(wrap);
+        el("badge-toast-container").appendChild(toast);
+        setTimeout(() => toast.remove(), 3700);
+      }
+
+      function checkSubjectBadges() {
+        const done = (ids) => ids.every((id) => profile.completedLessons.includes(id));
+        if (profile.streak >= 4) awardBadge("streak_master");
+        if (done(["m2_algebra", "m2_equations"])) awardBadge("m2_algebra_ace");
+        if (done(["m2_angles", "m2_area", "m2_coords", "m2_volume"])) awardBadge("m2_geometry_guru");
+        if (done(["m2_stats", "m2_probability"])) awardBadge("m2_data_detective");
+      }
+
+      function diffXp() { return difficulty === 1 ? 1 : difficulty === 2 ? 1.5 : 2; }
+
+      function coinMultiplier() {
+        const acc = profile.totalAttempts > 0 ? profile.correctAttempts / profile.totalAttempts : 1;
+        const accBonus = acc >= 0.9 ? 0.3 : acc >= 0.75 ? 0.15 : 0;
+        const streakBonus = Math.min(0.6, profile.streak * 0.1);
+        const diffFactor = difficulty === 1 ? 1 : difficulty === 2 ? 1.25 : 1.5;
+        return (1 + streakBonus + accBonus) * diffFactor;
+      }
+
+      function grant(xpGain, coinGain) {
+        const before = profile.level;
+        profile.xp = Math.max(0, profile.xp + Math.round(xpGain));
+        profile.perkCoins = Math.max(0, profile.perkCoins + Math.round(coinGain));
+        profile.level = computeLevelFromXp(profile.xp);
+        saveProfile();
+        if (xpGain > 0) showDeltaPopup(`+${Math.round(xpGain)} XP`, "text-cyan-300");
+        if (coinGain > 0) showDeltaPopup(`+${Math.round(coinGain)} 🪙`, "text-emerald-300");
+        if (profile.level > before) showDeltaPopup(`Level ${profile.level}!`, "text-amber-300");
+        updateHud();
+      }
+
+      function updateHud() {
+        const lv = LEVELS.find((l) => l.level === profile.level) || LEVELS[0];
+        el("app-title").textContent = t("appTitle");
+        el("hud-rank-badge").textContent = `Lv.${profile.level} ${lang === "de" ? lv.de : lv.en}`;
+        let pct = 100;
+        if (profile.level < 4) pct = Math.max(3, Math.min(100, Math.round(((profile.xp - lv.minXp) / (lv.nextXp - lv.minXp)) * 100)));
+        el("hud-xp-bar").style.width = pct + "%";
+        el("hud-xp-text").textContent = `${fmtNum(profile.xp)} XP`;
+        el("hud-streak").textContent = String(profile.streak);
+        el("hud-coins").textContent = String(profile.perkCoins);
+        el("hud-badges-count").textContent = `${BADGE_DEFS.filter((b) => profile.badges.includes(b.id)).length}/${BADGE_DEFS.length}`;
+        el("hud-vault-label").textContent = lang === "de" ? "Tresor" : "Vault";
+        el("hud-passport-label").textContent = lang === "de" ? "Reisepass" : "Passport";
+        el("completed-counter").textContent = `${TOPICS.filter((tp) => profile.completedLessons.includes(tp.id)).length}/${TOPICS.length}`;
+        const on = "px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-cyan-400 text-slate-950";
+        const off = "px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white";
+        el("lang-en").className = lang === "en" ? on : off;
+        el("lang-de").className = lang === "de" ? on : off;
+      }
+
+      // =========================================================================
+      // 6. SKILL PATH, LAB, MASTERY CHECK & BOSS ROUND
+      // =========================================================================
+      const labValues = {};
+      TOPICS.forEach((tp) => { labValues[tp.id] = Object.assign({}, tp.defaults); });
+
+      function renderSkillPath() {
+        el("skill-path-heading").textContent = t("skillPath");
+        el("diff-label").textContent = t("difficulty");
+        [1, 2, 3].forEach((d) => {
+          const b = el("diff-" + d);
+          b.textContent = t("diff" + d) + (d === 1 ? " (1×)" : d === 2 ? " (1,5×)".replace(",", lang === "de" ? "," : ".") : " (2×)");
+          b.className = "py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-center " + (difficulty === d ? "bg-cyan-400 text-slate-950" : "text-slate-300 hover:text-white");
+          b.setAttribute("aria-pressed", String(difficulty === d));
+        });
+        el("diff-desc").textContent = t("diffDesc" + difficulty);
+        const host = el("topic-list");
+        host.innerHTML = "";
+        [["beginner", "tierBeginner"], ["intermediate", "tierIntermediate"], ["advanced", "tierAdvanced"]].forEach(([key, label]) => {
+          const sec = document.createElement("div");
+          const hd = document.createElement("div");
+          hd.className = "text-[11px] font-extrabold uppercase tracking-wider mb-1.5 px-1 " + (key === "beginner" ? "text-emerald-300" : key === "intermediate" ? "text-amber-300" : "text-rose-300");
+          hd.textContent = t(label);
+          sec.appendChild(hd);
+          const list = document.createElement("div");
+          list.className = "space-y-1";
+          TOPICS.filter((tp) => tp.tier === key).forEach((tp) => {
+            const sel = tp.id === currentTopicId, done = profile.completedLessons.includes(tp.id);
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-2 transition border " +
+              (sel ? "bg-cyan-500/20 text-cyan-200 border-cyan-400/50" : "bg-slate-900/70 text-slate-200 hover:bg-slate-800/90 border-slate-800");
+            if (sel) b.setAttribute("aria-current", "true");
+            const ts = document.createElement("span"); ts.className = "truncate"; ts.textContent = lang === "de" ? tp.titleDe : tp.titleEn;
+            const st = document.createElement("span"); st.className = "shrink-0 text-xs " + (done ? "text-emerald-300" : "text-slate-500");
+            st.textContent = done ? "✓" : "○";
+            st.setAttribute("aria-label", done ? t("mastered") : t("notMastered"));
+            b.appendChild(ts); b.appendChild(st);
+            b.addEventListener("click", () => selectTopic(tp.id));
+            list.appendChild(b);
+          });
+          sec.appendChild(list);
+          host.appendChild(sec);
+        });
+      }
+
+      function selectTopic(id) {
+        currentTopicId = id;
+        if (!profile.visitedNodes.includes(id)) { profile.visitedNodes.push(id); saveProfile(); }
+        startNewMasterySet();
+        resetBoss();
+        currentTab = "visual";
+        switchTab("visual");
+        renderAll();
+      }
+
+      function switchTab(name) {
+        currentTab = name;
+        ["visual", "mastery", "boss", "game"].forEach((k) => {
+          el("panel-" + k).classList.toggle("hidden", k !== name);
+          const b = el("tab-" + k), active = k === name;
+          b.setAttribute("aria-selected", String(active));
+          const activeCls = k === "game" ? "bg-emerald-400 text-slate-950 border-emerald-300" : k === "boss" ? "bg-rose-400 text-slate-950 border-rose-300" : "bg-cyan-400 text-slate-950 border-cyan-300";
+          const idleCls = k === "game" ? "bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 border-emerald-400/40" : "bg-slate-900 text-slate-300 hover:text-white border-slate-700";
+          b.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition border " + (active ? activeCls : idleCls);
+        });
+        renderCurrentTab();
+      }
+
+      function renderCurrentTab() {
+        if (currentTab === "visual") renderVisualLab();
+        else if (currentTab === "mastery") renderMastery();
+        else if (currentTab === "boss") renderBoss();
+        else renderCityPlanner();
+      }
+
+      function renderTopicHeader() {
+        const tp = getTopicById(currentTopicId);
+        const tierKey = tp.tier === "beginner" ? "tierBeginner" : tp.tier === "intermediate" ? "tierIntermediate" : "tierAdvanced";
+        el("topic-tier-pill").textContent = t(tierKey);
+        el("vocab-bridge-tag").textContent = `${t("vocabBridge")}: ${lang === "de" ? tp.vocabDe : tp.vocabEn}`;
+        el("topic-title").textContent = lang === "de" ? tp.titleDe : tp.titleEn;
+        const m = profile.completedLessons.includes(tp.id), mb = el("topic-mastery-badge");
+        mb.textContent = m ? t("mastered") : t("notMastered");
+        mb.className = "text-xs font-extrabold px-3 py-1.5 rounded-xl border " + (m ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300" : "bg-slate-900 border-slate-700 text-slate-300");
+        el("tab-visual").textContent = t("tabVisual");
+        el("tab-mastery").textContent = t("tabMastery");
+        el("tab-boss").textContent = (profile.completedLessons.includes(tp.id) ? "" : "🔒 ") + t("tabBoss");
+        el("tab-game").textContent = t("tabGame");
+      }
+
+      function renderVisualLab() {
+        const tp = getTopicById(currentTopicId);
+        el("story-label").textContent = t("storyLabel");
+        el("uses-label").textContent = t("usesLabel");
+        el("lab-heading").textContent = t("labHeading");
+        el("btn-go-mastery").textContent = t("startMastery");
+        el("topic-story").textContent = lang === "de" ? tp.storyDe : tp.storyEn;
+        el("lab-tip").textContent = lang === "de" ? tp.tipDe : tp.tipEn;
+        const ul = el("topic-uses");
+        ul.innerHTML = "";
+        (lang === "de" ? tp.usesDe : tp.usesEn).forEach((u) => { const li = document.createElement("li"); li.textContent = u; ul.appendChild(li); });
+        const host = el("lab-controls");
+        host.innerHTML = "";
+        const vals = labValues[tp.id];
+        tp.controls.forEach((c) => {
+          const wrap = document.createElement("div");
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between text-xs font-bold text-slate-300 mb-1";
+          const lb = document.createElement("label"); lb.textContent = lang === "de" ? c.labelDe : c.labelEn;
+          const vs = document.createElement("span"); vs.className = "font-mono-num text-cyan-300"; vs.textContent = fmtNum(vals[c.key]);
+          const inp = document.createElement("input");
+          inp.type = "range"; inp.min = String(c.min); inp.max = String(c.max); inp.step = String(c.step); inp.value = String(vals[c.key]);
+          inp.id = "ctl-" + c.key; lb.htmlFor = inp.id;
+          inp.addEventListener("input", () => {
+            vals[c.key] = Number(inp.value);
+            vs.textContent = fmtNum(vals[c.key]);
+            drawCurrentCanvas();
+            awardBadge("first_exp");
+          });
+          row.appendChild(lb); row.appendChild(vs);
+          wrap.appendChild(row); wrap.appendChild(inp);
+          host.appendChild(wrap);
+        });
+        drawCurrentCanvas();
+      }
+
+      function drawCurrentCanvas() {
+        const tp = getTopicById(currentTopicId), cv = el("topic-canvas");
+        if (!cv || !cv.getContext) return;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return;
+        const s = labValues[tp.id];
+        tp.drawVisual(ctx, cv.width, cv.height, s);
+        el("lab-live-readout").textContent = tp.controls.map((c) => fmtNum(s[c.key])).join(" · ");
+      }
+
+      // ---- Mastery Check ----
+      let mastery = null;
+      function startNewMasterySet() {
+        const tp = getTopicById(currentTopicId);
+        mastery = { questions: buildSet(tp, MASTERY_PLAN[difficulty], difficulty === 3), index: 0, mistakes: 0, hintUsed: false, answered: false, lastCorrect: false, finished: false, draft: "" };
+      }
+
+      function renderMastery() {
+        const tp = getTopicById(currentTopicId);
+        el("mastery-title").textContent = t("masteryTitle");
+        el("mastery-subtitle").textContent = t("masterySub");
+        el("btn-new-mastery").textContent = t("newSet");
+        const total = mastery.questions.length, body = el("mastery-body");
+        body.innerHTML = "";
+        if (mastery.finished) {
+          el("mastery-progress-pill").textContent = `${total} / ${total}`;
+          const card = document.createElement("div");
+          card.className = "p-5 rounded-2xl bg-slate-950/80 border border-slate-700 space-y-3";
+          const h4 = document.createElement("h4"); h4.className = "font-display font-bold text-xl text-emerald-300";
+          h4.textContent = lang === "de" ? `Wissens-Check geschafft! Fehler: ${mastery.mistakes}` : `Mastery Check complete! Mistakes: ${mastery.mistakes}`;
+          const p = document.createElement("p"); p.className = "text-sm text-slate-200";
+          p.textContent = mastery.mistakes === 0
+            ? (lang === "de" ? "Fehlerfrei! +25 Bonus-Münzen. Die Boss-Runde ist jetzt offen." : "No mistakes! +25 bonus coins. The Boss Round is now unlocked.")
+            : (lang === "de" ? "Gut gemacht! Die Boss-Runde ist jetzt offen." : "Nice work! The Boss Round is now unlocked.");
+          const row = document.createElement("div"); row.className = "flex flex-wrap gap-2 pt-2";
+          const bb = document.createElement("button"); bb.type = "button";
+          bb.className = "px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 font-extrabold text-sm";
+          bb.textContent = lang === "de" ? "Zur Boss-Runde →" : "Enter Boss Round →";
+          bb.addEventListener("click", () => switchTab("boss"));
+          const ab = document.createElement("button"); ab.type = "button";
+          ab.className = "px-4 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm"; ab.textContent = t("newSet");
+          ab.addEventListener("click", () => { startNewMasterySet(); renderMastery(); });
+          row.appendChild(bb); row.appendChild(ab);
+          card.appendChild(h4); card.appendChild(p); card.appendChild(row);
+          body.appendChild(card);
+          return;
+        }
+        const q = mastery.questions[mastery.index];
+        el("mastery-progress-pill").textContent = `${lang === "de" ? "Aufgabe" : "Q"} ${mastery.index + 1} / ${total}`;
+        renderQuestion(body, q, mastery, {
+          allowHint: true,
+          onSubmit(val) {
+            if (mastery.answered) return;
+            mastery.answered = true;
+            profile.totalAttempts += 1;
+            const ok = checkAnswer(val, q);
+            mastery.lastCorrect = ok;
+            if (ok) {
+              profile.correctAttempts += 1;
+              profile.streak += 1;
+              const coins = Math.round(20 * coinMultiplier() * (mastery.hintUsed ? 0.8 : 1));
+              grant(25 * diffXp(), coins);
+              checkSubjectBadges();
+            } else {
+              profile.streak = 0;
+              mastery.mistakes += 1;
+              saveProfile();
+              updateHud();
+            }
+            renderMastery();
+          },
+          onHint() {
+            if (mastery.hintUsed || mastery.answered) return;
+            mastery.hintUsed = true;
+            renderMastery();
+          },
+          onNext() {
+            if (mastery.index + 1 < total) {
+              Object.assign(mastery, { index: mastery.index + 1, hintUsed: false, answered: false, lastCorrect: false, draft: "" });
+              renderMastery();
+              return;
+            }
+            mastery.finished = true;
+            if (!profile.completedLessons.includes(tp.id)) profile.completedLessons.push(tp.id);
+            if (mastery.mistakes === 0) grant(0, 25); else saveProfile();
+            awardBadge("subject_explorer");
+            if (mastery.mistakes === 0) awardBadge("perfectionist");
+            checkSubjectBadges();
+            renderSkillPath();
+            renderTopicHeader();
+            updateHud();
+            renderMastery();
+          }
+        });
+      }
+
+      // Shared question UI for Mastery Check and Boss Round
+      function renderQuestion(container, q, st, h) {
+        if (q.multi) {
+          const tag = document.createElement("div");
+          tag.className = "inline-block mb-2 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/40";
+          tag.textContent = t("multiTag");
+          container.appendChild(tag);
+        }
+        const pr = document.createElement("p");
+        pr.className = "text-base sm:text-lg font-extrabold text-white mb-3 leading-relaxed";
+        pr.textContent = lang === "de" ? q.de : q.en;
+        container.appendChild(pr);
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center gap-2.5";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.setAttribute("inputmode", q.kbd === "text" ? "text" : "decimal");
+        inp.setAttribute("autocomplete", "off");
+        inp.setAttribute("autocapitalize", "off");
+        inp.setAttribute("autocorrect", "off");
+        inp.setAttribute("spellcheck", "false");
+        inp.setAttribute("enterkeyhint", "done");
+        inp.setAttribute("aria-label", t("answerPh"));
+        inp.placeholder = t("answerPh");
+        inp.className = "flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono-num";
+        inp.value = st.draft || "";
+        inp.disabled = st.answered;
+        inp.addEventListener("input", () => { st.draft = inp.value; });
+        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !st.answered && inp.value.trim()) h.onSubmit(inp.value); });
+        row.appendChild(inp);
+        if (q.unit) {
+          const u = document.createElement("span"); u.className = "text-sm font-extrabold text-slate-400"; u.textContent = q.unit; row.appendChild(u);
+        }
+        const cb = document.createElement("button");
+        cb.type = "button";
+        cb.className = "px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-sm disabled:opacity-50";
+        cb.textContent = t("checkBtn");
+        cb.disabled = st.answered;
+        cb.addEventListener("click", () => { if (inp.value.trim()) h.onSubmit(inp.value); });
+        row.appendChild(cb);
+        if (h.allowHint) {
+          const hb = document.createElement("button");
+          hb.type = "button";
+          hb.className = "px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-extrabold text-xs sm:text-sm disabled:opacity-50";
+          hb.textContent = t("hintBtn");
+          hb.disabled = st.hintUsed || st.answered;
+          hb.addEventListener("click", h.onHint);
+          row.appendChild(hb);
+        }
+        container.appendChild(row);
+        if (st.hintUsed) {
+          const hx = document.createElement("div");
+          hx.className = "mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs sm:text-sm text-amber-200";
+          hx.textContent = "💡 " + (lang === "de" ? q.hintDe : q.hintEn);
+          container.appendChild(hx);
+        }
+        if (st.answered) {
+          const fb = document.createElement("div");
+          fb.className = "mt-3.5 p-3.5 rounded-xl border text-sm " + (st.lastCorrect ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-200" : "bg-rose-500/15 border-rose-400/40 text-rose-200");
+          const msg = document.createElement("p"); msg.className = "font-bold";
+          if (st.lastCorrect) msg.textContent = "✅ " + t("correct");
+          else {
+            const a0 = q.accept[0];
+            const shown = typeof a0 === "number" ? fmtNum(a0) : String(a0);
+            msg.textContent = `⚠️ ${t("wrong")}: ${shown}${q.unit ? " " + q.unit : ""}. ${t("howFix")} ${lang === "de" ? q.hintDe : q.hintEn}`;
+          }
+          const nb = document.createElement("button");
+          nb.type = "button";
+          nb.className = "mt-3 px-4 py-2 rounded-xl bg-white text-slate-950 font-extrabold text-xs sm:text-sm";
+          nb.textContent = t("nextBtn");
+          nb.addEventListener("click", h.onNext);
+          fb.appendChild(msg); fb.appendChild(nb);
+          container.appendChild(fb);
+          setTimeout(() => { try { nb.focus(); } catch (_) {} }, 0);
+        }
+      }
+
+      // ---- Boss Round ----
+      let boss = null;
+      function resetBoss() { boss = null; }
+      function newBoss() {
+        boss = { questions: buildSet(getTopicById(currentTopicId), BOSS_PLAN, false), index: 0, hearts: 3, answered: false, lastCorrect: false, status: "playing", draft: "", reward: null };
+      }
+
+      function renderBoss() {
+        const tp = getTopicById(currentTopicId);
+        el("boss-title").textContent = t("bossTitle");
+        el("boss-subtitle").textContent = t("bossSub");
+        const body = el("boss-body");
+        body.innerHTML = "";
+        if (!profile.completedLessons.includes(tp.id)) {
+          el("boss-hearts").textContent = "🔒";
+          const lock = document.createElement("div");
+          lock.className = "p-4 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-slate-300";
+          lock.textContent = t("bossLocked");
+          body.appendChild(lock);
+          return;
+        }
+        if (!boss) newBoss();
+        el("boss-hearts").textContent = "❤️".repeat(Math.max(0, boss.hearts)) + "🖤".repeat(Math.max(0, 3 - boss.hearts));
+        if (boss.status !== "playing") {
+          const won = boss.status === "won";
+          const card = document.createElement("div");
+          card.className = "p-5 rounded-2xl space-y-3 border " + (won ? "bg-emerald-500/15 border-emerald-400/40" : "bg-rose-500/15 border-rose-400/40");
+          const h4 = document.createElement("h4"); h4.className = "font-display font-bold text-xl " + (won ? "text-emerald-300" : "text-rose-300");
+          h4.textContent = won ? t("bossWon") : t("bossLost");
+          card.appendChild(h4);
+          if (won && boss.reward) {
+            const p = document.createElement("p"); p.className = "text-sm text-slate-100";
+            p.textContent = `+${boss.reward.xp} XP · +${boss.reward.coins} 🪙`;
+            card.appendChild(p);
+          }
+          const b = document.createElement("button"); b.type = "button";
+          b.className = "px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm"; b.textContent = t("retryBoss");
+          b.addEventListener("click", () => { newBoss(); renderBoss(); });
+          card.appendChild(b);
+          body.appendChild(card);
+          return;
+        }
+        const q = boss.questions[boss.index];
+        const tag = document.createElement("div"); tag.className = "text-xs font-mono-num text-rose-300 mb-2";
+        tag.textContent = `BOSS ${boss.index + 1} / ${boss.questions.length}`;
+        body.appendChild(tag);
+        renderQuestion(body, q, boss, {
+          allowHint: false,
+          onSubmit(val) {
+            if (boss.answered) return;
+            boss.answered = true;
+            profile.totalAttempts += 1;
+            const ok = checkAnswer(val, q);
+            boss.lastCorrect = ok;
+            if (ok) { profile.correctAttempts += 1; profile.streak += 1; checkSubjectBadges(); }
+            else { profile.streak = 0; boss.hearts -= 1; }
+            saveProfile();
+            updateHud();
+            renderBoss();
+          },
+          onHint() {},
+          onNext() {
+            if (boss.hearts <= 0) { boss.status = "lost"; renderBoss(); return; }
+            if (boss.index + 1 < boss.questions.length) {
+              Object.assign(boss, { index: boss.index + 1, answered: false, lastCorrect: false, draft: "" });
+              renderBoss();
+              return;
+            }
+            const first = !profile.bossesDefeated.includes(tp.id);
+            if (first) profile.bossesDefeated.push(tp.id);
+            boss.reward = { xp: Math.round(60 * diffXp()), coins: first ? 80 : 30 };
+            boss.status = "won";
+            grant(boss.reward.xp, boss.reward.coins);
+            awardBadge("boss_slayer");
+            renderBoss();
+          }
+        });
+      }
+
+      // =========================================================================
+      // 7. SUBJECT GAME: CITY PLANNER / STADTPLANER (5 rounds)
+      // =========================================================================
+      const game = { round: 1, maxRounds: 5, score: 0, perfectRounds: 0, feedback: "", feedbackOk: false };
+
+      function setupCityRound(r) {
+        const tw = randInt(4, 8), th = randInt(3, 7);
+        const unitCost = pickOne([8, 10, 12]);
+        const discPct = pickOne([10, 20, 25]);
+        const area = tw * th;
+        const cost = (area * unitCost * (100 - discPct)) / 100;
+        const baseV = randInt(8, 20) * 10, stepV = randInt(1, 3) * 10;
+        const visitors = shuffle([baseV, baseV + stepV, baseV + 2 * stepV, baseV + 3 * stepV]);
+        Object.assign(game, {
+          round: r, parkW: randInt(2, 9), parkH: randInt(2, 8),
+          targetArea: area, targetPerim: 2 * (tw + th), unitCost, discPct,
+          budget: Math.ceil(cost / 10) * 10 + randInt(1, 3) * 10,
+          visitors, correctMean: visitors.reduce((a, b) => a + b, 0) / 4, meanDraft: ""
+        });
+      }
+      setupCityRound(1);
+
+      function cityStats() {
+        const a = game.parkW * game.parkH, p = 2 * (game.parkW + game.parkH);
+        return { a, p, cost: (a * game.unitCost * (100 - game.discPct)) / 100 };
+      }
+
+      function drawPark(cv) {
+        const ctx = cv.getContext && cv.getContext("2d");
+        if (!ctx) return;
+        const W = cv.width, H = cv.height, cell = 22, ox = 10, oy = 10;
+        ctx.fillStyle = "#0b1324"; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(148,163,184,0.2)"; ctx.lineWidth = 1;
+        for (let i = 0; i <= 10; i++) {
+          ctx.beginPath(); ctx.moveTo(ox + i * cell, oy); ctx.lineTo(ox + i * cell, oy + 10 * cell); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ox, oy + i * cell); ctx.lineTo(ox + 10 * cell, oy + i * cell); ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(52, 211, 153, 0.45)"; ctx.fillRect(ox, oy, game.parkW * cell, game.parkH * cell);
+        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3; ctx.strokeRect(ox, oy, game.parkW * cell, game.parkH * cell);
+        ctx.font = "16px sans-serif";
+        for (let i = 0; i < Math.min(game.parkW * game.parkH, 12); i += 3) {
+          ctx.fillText("🌳", ox + (i % game.parkW) * cell + 2, oy + Math.floor(i / game.parkW) * cell + 18);
+        }
+      }
+
+      function renderCityPlanner() {
+        el("game-title").textContent = t("gameTitle");
+        el("game-subtitle").textContent = t("gameSub");
+        el("game-round-pill").textContent = (lang === "de" ? "Runde " : "Round ") + `${Math.min(game.round, game.maxRounds)} / ${game.maxRounds}`;
+        el("game-score-pill").textContent = (lang === "de" ? "Punkte: " : "Score: ") + game.score;
+        const body = el("game-body");
+        body.innerHTML = "";
+
+        if (game.round > game.maxRounds) {
+          const box = document.createElement("div");
+          box.className = "p-5 rounded-2xl bg-slate-950/80 border border-emerald-400/40 space-y-3";
+          const h4 = document.createElement("h4"); h4.className = "font-display font-bold text-xl text-emerald-300";
+          h4.textContent = lang === "de" ? `Stadtplanung fertig! Punkte: ${game.score} von ${game.maxRounds * 60}` : `City plan complete! Score: ${game.score} of ${game.maxRounds * 60}`;
+          const p = document.createElement("p"); p.className = "text-sm text-slate-200"; p.textContent = game.feedback;
+          const b = document.createElement("button"); b.type = "button";
+          b.className = "px-4 py-2 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm";
+          b.textContent = lang === "de" ? "Neues Spiel (5 Runden)" : "Play again (5 rounds)";
+          b.addEventListener("click", () => { Object.assign(game, { score: 0, perfectRounds: 0, feedback: "" }); setupCityRound(1); renderCityPlanner(); });
+          box.appendChild(h4); box.appendChild(p); box.appendChild(b);
+          body.appendChild(box);
+          return;
+        }
+
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
+        const left = document.createElement("div");
+        left.className = "p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3";
+        const goals = document.createElement("ul");
+        goals.className = "text-sm font-bold text-cyan-200 space-y-1";
+        const goalLines = lang === "de"
+          ? [`🎯 Fläche: genau ${game.targetArea} m²`, `🎯 Umfang (Zaun): genau ${game.targetPerim} m`, `💶 Rasen: ${game.unitCost} €/m², ${game.discPct} % Rabatt, Budget höchstens ${game.budget} €`]
+          : [`🎯 Area: exactly ${game.targetArea} m²`, `🎯 Perimeter (fence): exactly ${game.targetPerim} m`, `💶 Turf: €${game.unitCost}/m², ${game.discPct} % off, budget at most €${game.budget}`];
+        goalLines.forEach((g) => { const li = document.createElement("li"); li.textContent = g; goals.appendChild(li); });
+        left.appendChild(goals);
+        const cv = document.createElement("canvas");
+        cv.width = 240; cv.height = 240;
+        cv.className = "w-full max-w-[240px] h-auto rounded-lg border border-slate-800";
+        cv.setAttribute("role", "img");
+        cv.setAttribute("aria-label", lang === "de" ? "Parkplan auf einem Raster" : "Park plan on a grid");
+        const stats = document.createElement("div");
+        stats.className = "text-xs font-mono-num text-slate-200";
+        const refresh = () => {
+          const s = cityStats();
+          stats.textContent = lang === "de"
+            ? `Dein Park: Fläche ${s.a} m² · Umfang ${s.p} m · Kosten ${fmtNum(s.cost, 2)} €`
+            : `Your park: area ${s.a} m² · perimeter ${s.p} m · cost €${fmtNum(s.cost, 2)}`;
+          drawPark(cv);
+        };
+        [["parkW", "Park width (m)", "Parkbreite (m)"], ["parkH", "Park length (m)", "Parklänge (m)"]].forEach(([key, en, de]) => {
+          const row = document.createElement("div");
+          const lab = document.createElement("div"); lab.className = "flex justify-between text-xs font-bold text-slate-300 mb-1";
+          const ls = document.createElement("label"); ls.textContent = lang === "de" ? de : en; ls.htmlFor = "city-" + key;
+          const vs = document.createElement("span"); vs.className = "font-mono-num text-emerald-300"; vs.textContent = `${game[key]} m`;
+          const inp = document.createElement("input");
+          inp.type = "range"; inp.min = "1"; inp.max = "10"; inp.step = "1"; inp.value = String(game[key]); inp.id = "city-" + key;
+          inp.addEventListener("input", () => { game[key] = Number(inp.value); vs.textContent = `${game[key]} m`; refresh(); });
+          lab.appendChild(ls); lab.appendChild(vs); row.appendChild(lab); row.appendChild(inp);
+          left.appendChild(row);
+        });
+        left.appendChild(stats);
+        left.appendChild(cv);
+        refresh();
+
+        const right = document.createElement("div");
+        right.className = "p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3";
+        const vl = document.createElement("div"); vl.className = "text-sm font-extrabold text-amber-300";
+        vl.textContent = (lang === "de" ? "Besucher an 4 Probetagen: " : "Visitors on 4 test days: ") + game.visitors.join(" | ");
+        const mi = document.createElement("input");
+        mi.type = "text"; mi.setAttribute("inputmode", "decimal"); mi.setAttribute("autocomplete", "off");
+        mi.setAttribute("aria-label", lang === "de" ? "Mittelwert der Besucher" : "Mean number of visitors");
+        mi.placeholder = lang === "de" ? "Mittelwert der Besucher …" : "Mean number of visitors…";
+        mi.className = "w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono-num";
+        mi.value = game.meanDraft || "";
+        mi.addEventListener("input", () => { game.meanDraft = mi.value; });
+        const sb = document.createElement("button"); sb.type = "button";
+        sb.className = "w-full px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm";
+        sb.textContent = lang === "de" ? "Plan abgeben" : "Submit plan";
+        sb.addEventListener("click", () => {
+          const s = cityStats();
+          const okArea = s.a === game.targetArea, okPer = s.p === game.targetPerim, okBudget = s.cost <= game.budget + 1e-9;
+          const okMean = checkAnswer(mi.value, { accept: [game.correctMean], tolerance: 0.01 });
+          const passed = [okArea, okPer, okBudget, okMean].filter(Boolean).length;
+          const pts = passed * 15;
+          game.score += pts;
+          profile.totalAttempts += 1;
+          if (passed === 4) {
+            profile.correctAttempts += 1; profile.streak += 1; game.perfectRounds += 1;
+            grant(25 * diffXp(), Math.round(25 * coinMultiplier()));
+          } else if (passed === 3) {
+            profile.correctAttempts += 1;
+            grant(12 * diffXp(), Math.round(10 * coinMultiplier()));
+          } else { profile.streak = 0; saveProfile(); updateHud(); }
+          checkSubjectBadges();
+          const tips = [];
+          if (!okArea || !okPer) tips.push(lang === "de" ? "Fläche = Breite · Länge, Umfang = 2 · (Breite + Länge). Probiere Paare, deren Produkt die Fläche ist." : "Area = width × length, perimeter = 2 × (width + length). Try pairs whose product is the area.");
+          if (!okBudget) tips.push(lang === "de" ? `Kosten = Fläche · ${game.unitCost} € minus ${game.discPct} %.` : `Cost = area × €${game.unitCost} minus ${game.discPct} %.`);
+          if (!okMean) tips.push(lang === "de" ? `Mittelwert = Summe : 4 = ${fmtNum(game.correctMean)}.` : `Mean = total ÷ 4 = ${fmtNum(game.correctMean)}.`);
+          game.feedbackOk = passed === 4;
+          game.feedback = (lang === "de" ? `Runde ${game.round}: ${passed} von 4 Zielen (+${pts} Punkte). ` : `Round ${game.round}: ${passed} of 4 goals (+${pts} points). `) + tips.join(" ");
+          const next = game.round + 1;
+          if (next > game.maxRounds) {
+            if (game.perfectRounds === game.maxRounds) {
+              grant(0, 40);
+              game.feedback += lang === "de" ? " Perfekte Planung: +40 Bonus-Münzen!" : " Perfect planning: +40 bonus coins!";
+            }
+            game.round = next;
+          } else {
+            const fb = game.feedback, ok = game.feedbackOk;
+            setupCityRound(next);
+            game.feedback = fb; game.feedbackOk = ok;
+          }
+          renderCityPlanner();
+        });
+        right.appendChild(vl); right.appendChild(mi); right.appendChild(sb);
+        if (game.feedback) {
+          const fbx = document.createElement("div");
+          fbx.className = "p-3 rounded-xl border text-xs font-bold " + (game.feedbackOk ? "bg-emerald-500/10 border-emerald-400/35 text-emerald-200" : "bg-cyan-500/10 border-cyan-400/35 text-cyan-200");
+          fbx.textContent = game.feedback;
+          right.appendChild(fbx);
+        }
+        grid.appendChild(left); grid.appendChild(right);
+        body.appendChild(grid);
+      }
+
+      // =========================================================================
+      // 8. MODALS: REWARD VAULT, PASSPORT, TROPHY CASE
+      // =========================================================================
+      let modalRenderer = null;
+      function openModal(titleKey, builder) {
+        modalRenderer = () => {
+          el("modal-title").textContent = t(titleKey);
+          const c = el("modal-content");
+          c.innerHTML = "";
+          builder(c);
+        };
+        modalRenderer();
+        el("modal-backdrop").classList.remove("hidden");
+        el("modal-backdrop").classList.add("flex");
+        setTimeout(() => { try { el("btn-close-modal").focus(); } catch (_) {} }, 0);
+      }
+      function closeModal() {
+        modalRenderer = null;
+        el("modal-backdrop").classList.add("hidden");
+        el("modal-backdrop").classList.remove("flex");
+      }
+      function mk(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+      // Vault: same data format as the other apps (vouchers use monthKey "YYYY-M")
+      function monthKeyNow() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()}`; }
+      function monthlyUsed(rid) { const k = monthKeyNow(); return profile.vouchers.filter((v) => v.rewardId === rid && v.monthKey === k).length; }
+      let parentUnlocked = false;
+
+      function buildVault(c) {
+        const en = lang === "en";
+        c.appendChild(mk("p", "text-xs text-slate-300 mb-3", en ? "Earn Perk Coins through accurate, consistent practice and redeem real-life family vouchers!" : "Sammle Münzen durch genaues, regelmäßiges Üben und löse echte Familien-Gutscheine ein!"));
+        const bal = mk("div", "bg-slate-950 border border-amber-500/30 rounded-2xl p-3.5 mb-4 flex items-center justify-between");
+        bal.appendChild(mk("span", "text-xs font-bold uppercase text-slate-400", en ? "Available balance:" : "Aktuelles Guthaben:"));
+        bal.appendChild(mk("span", "font-mono-num text-2xl font-black text-amber-300", `🪙 ${profile.perkCoins}`));
+        c.appendChild(bal);
+        const grid = mk("div", "grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5");
+        profile.rewards.forEach((r) => {
+          const used = monthlyUsed(r.id), cap = used >= r.monthlyCap, afford = profile.perkCoins >= r.cost, streakOk = profile.streak >= (r.streakReq || 0);
+          const ok = !cap && afford && streakOk;
+          const card = mk("div", "bg-slate-950 border rounded-2xl p-4 flex flex-col justify-between gap-3 " + (ok ? "border-amber-400/50" : "border-slate-800"));
+          const top = mk("div", "flex items-start justify-between gap-2");
+          top.appendChild(mk("span", "text-3xl", r.icon || "🎁"));
+          top.appendChild(mk("span", "font-mono-num text-sm font-black px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30", `🪙 ${r.cost}`));
+          card.appendChild(top);
+          card.appendChild(mk("h3", "font-bold text-white text-sm", en ? r.en : r.de));
+          card.appendChild(mk("p", "text-xs text-slate-400 leading-relaxed", en ? r.descEn : r.descDe));
+          const foot = mk("div", "pt-2 border-t border-slate-800 flex items-center justify-between gap-2");
+          foot.appendChild(mk("span", "text-[11px] text-slate-400 font-bold", `${used}/${r.monthlyCap} / ${en ? "mo" : "Monat"}${r.streakReq ? ` • 🔥${r.streakReq}+` : ""}`));
+          const b = mk("button", "px-3 py-1.5 rounded-xl text-xs font-black transition " + (ok ? "bg-amber-400 hover:bg-amber-300 text-slate-950" : "bg-slate-800 text-slate-500"),
+            cap ? (en ? "Monthly limit reached" : "Monatslimit erreicht") : !afford ? (en ? "Need more coins" : "Zu wenig Münzen") : !streakOk ? `🔥 ${r.streakReq} ${en ? "streak" : "Serie"}` : (en ? "Redeem" : "Einlösen"));
+          b.type = "button"; b.disabled = !ok;
+          b.addEventListener("click", () => {
+            if (monthlyUsed(r.id) >= r.monthlyCap || profile.perkCoins < r.cost || profile.streak < (r.streakReq || 0)) return;
+            profile.perkCoins -= r.cost;
+            profile.vouchers.unshift({ uid: "VCH-" + Math.floor(1000 + Math.random() * 9000), rewardId: r.id, titleEn: r.en, titleDe: r.de, icon: r.icon,
+              date: new Date().toLocaleDateString(), monthKey: monthKeyNow(), used: false });
+            saveProfile();
+            awardBadge("vault_redeemer");
+            updateHud();
+            modalRenderer && modalRenderer();
+          });
+          foot.appendChild(b);
+          card.appendChild(foot);
+          grid.appendChild(card);
+        });
+        c.appendChild(grid);
+
+        const sec = mk("div", "border-t border-slate-800 pt-4");
+        const hdr = mk("div", "flex items-center justify-between mb-2 gap-2 flex-wrap");
+        hdr.appendChild(mk("h3", "text-sm font-extrabold text-emerald-300 uppercase tracking-wider", en ? "Your redeemed vouchers" : "Deine Gutscheine"));
+        sec.appendChild(hdr);
+
+        // Parent guardrails (PIN 1234): edit prices, reset monthly limits
+        const pinBox = mk("div", "bg-slate-950 border border-slate-700 rounded-2xl p-3.5 mb-3 space-y-2");
+        pinBox.appendChild(mk("div", "text-xs font-bold text-slate-400", en ? "🔒 Parent guardrails (PIN: 1234)" : "🔒 Eltern-Einstellungen (PIN: 1234)"));
+        if (!parentUnlocked) {
+          const r = mk("div", "flex items-center gap-2");
+          const pin = mk("input", "bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 font-mono-num text-white w-32");
+          pin.type = "password"; pin.setAttribute("inputmode", "numeric"); pin.maxLength = 4; pin.placeholder = "PIN"; pin.setAttribute("aria-label", "PIN");
+          const ub = mk("button", "bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold px-3 py-1.5 rounded-lg", en ? "Unlock" : "Entsperren");
+          ub.type = "button";
+          ub.addEventListener("click", () => { if (pin.value === PARENT_PIN) { parentUnlocked = true; modalRenderer && modalRenderer(); } else showDeltaPopup(en ? "Wrong PIN" : "Falsche PIN", "text-rose-300"); });
+          r.appendChild(pin); r.appendChild(ub); pinBox.appendChild(r);
+        } else {
+          profile.rewards.forEach((r, i) => {
+            const row = mk("div", "flex items-center justify-between gap-2 bg-slate-900 p-2 rounded-lg text-xs");
+            row.appendChild(mk("span", "truncate text-slate-200", `${r.icon || "🎁"} ${en ? r.en : r.de}`));
+            const ip = mk("input", "w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 font-mono-num text-amber-300 text-right");
+            ip.type = "number"; ip.min = "10"; ip.step = "10"; ip.value = String(r.cost); ip.setAttribute("aria-label", en ? "Price in coins" : "Preis in Münzen");
+            ip.addEventListener("change", () => { profile.rewards[i].cost = Math.max(10, Number(ip.value) || 10); saveProfile(); modalRenderer && modalRenderer(); });
+            row.appendChild(ip);
+            pinBox.appendChild(row);
+          });
+          const rb = mk("button", "bg-rose-500/20 border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg text-xs font-bold", en ? "Reset monthly redemption limits" : "Monatslimits zurücksetzen");
+          rb.type = "button";
+          rb.addEventListener("click", () => { profile.vouchers.forEach((v) => { v.monthKey = "reset"; }); saveProfile(); modalRenderer && modalRenderer(); });
+          pinBox.appendChild(rb);
+        }
+        sec.appendChild(pinBox);
+
+        if (!profile.vouchers.length) sec.appendChild(mk("p", "text-xs text-slate-500", en ? "No vouchers redeemed yet. Finish a Mastery Check to earn coins!" : "Noch keine Gutscheine. Schließe einen Wissens-Check ab und sammle Münzen!"));
+        profile.vouchers.forEach((v) => {
+          const row = mk("div", "bg-slate-950 border rounded-xl p-3 flex items-center justify-between gap-2 mb-2 " + (v.used ? "border-slate-800 opacity-60" : "border-emerald-500/40"));
+          const l = mk("div", "flex items-center gap-2.5");
+          l.appendChild(mk("span", "text-2xl", v.icon || "🎁"));
+          const tx = mk("div");
+          tx.appendChild(mk("div", "text-xs font-extrabold text-white", en ? (v.titleEn || v.rewardId) : (v.titleDe || v.rewardId)));
+          tx.appendChild(mk("div", "text-[11px] font-mono-num text-slate-400", `${v.uid || ""} • ${v.date || ""}`));
+          l.appendChild(tx);
+          row.appendChild(l);
+          if (v.used) row.appendChild(mk("span", "text-xs font-bold text-slate-500 px-2 py-1 bg-slate-900 rounded-lg", en ? "Used" : "Eingelöst"));
+          else {
+            const mb = mk("button", "text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg", en ? "Mark used" : "Als eingelöst markieren");
+            mb.type = "button";
+            mb.addEventListener("click", () => { v.used = true; saveProfile(); modalRenderer && modalRenderer(); });
+            row.appendChild(mb);
+          }
+          sec.appendChild(row);
+        });
+        c.appendChild(sec);
+      }
+
+      function passportCode() {
+        const payload = { xp: profile.xp, level: profile.level, streak: profile.streak, badges: profile.badges, completedLessons: profile.completedLessons, perkCoins: profile.perkCoins };
+        return "EXP-" + btoa(JSON.stringify(payload));
+      }
+
+      function buildPassport(c) {
+        const en = lang === "en";
+        c.appendChild(mk("p", "text-xs text-slate-300 mb-4 leading-relaxed", en
+          ? "Your XP, streak, Perk Coins and badges are saved automatically in this browser. Copy your Passport Code to carry your progress into the other LearnQuest apps or onto another device."
+          : "Deine XP, Serie, Münzen und Abzeichen werden automatisch in diesem Browser gespeichert. Kopiere deinen Reisepass-Code, um deinen Fortschritt in die anderen LearnQuest-Apps oder auf ein anderes Gerät mitzunehmen."));
+        c.appendChild(mk("label", "block text-xs font-bold uppercase text-slate-400 mb-1", en ? "Your Passport Code" : "Dein Reisepass-Code"));
+        const r1 = mk("div", "flex gap-2 mb-4");
+        const out = mk("input", "w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono-num text-xs text-emerald-400");
+        out.type = "text"; out.readOnly = true; out.value = passportCode(); out.setAttribute("aria-label", en ? "Passport code" : "Reisepass-Code");
+        const cp = mk("button", "bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-3 py-2 rounded-xl text-xs shrink-0", en ? "Copy" : "Kopieren");
+        cp.type = "button";
+        const status = mk("p", "text-xs mt-2 text-emerald-400", "");
+        cp.addEventListener("click", () => {
+          out.select();
+          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out.value); else document.execCommand("copy"); } catch (_) {}
+          status.className = "text-xs mt-2 text-emerald-400";
+          status.textContent = en ? "Passport code copied!" : "Reisepass-Code kopiert!";
+        });
+        r1.appendChild(out); r1.appendChild(cp); c.appendChild(r1);
+        c.appendChild(mk("label", "block text-xs font-bold uppercase text-slate-400 mb-1", en ? "Restore from code" : "Mit Code wiederherstellen"));
+        const r2 = mk("div", "flex gap-2");
+        const inp = mk("input", "w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono-num text-xs text-white");
+        inp.type = "text"; inp.placeholder = "EXP-..."; inp.setAttribute("autocapitalize", "off"); inp.setAttribute("autocorrect", "off"); inp.setAttribute("spellcheck", "false");
+        inp.setAttribute("aria-label", en ? "Code to restore" : "Code zum Wiederherstellen");
+        const lb = mk("button", "bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-3 py-2 rounded-xl text-xs shrink-0", en ? "Load" : "Laden");
+        lb.type = "button";
+        lb.addEventListener("click", () => {
+          try {
+            const raw = inp.value.trim();
+            if (!raw.startsWith("EXP-")) throw new Error("prefix");
+            const d = JSON.parse(atob(raw.slice(4)));
+            if (!d || typeof d.xp !== "number" || !Number.isFinite(d.xp) || !Array.isArray(d.badges)) throw new Error("schema");
+            profile.xp = Math.max(0, d.xp);
+            profile.level = computeLevelFromXp(profile.xp);
+            profile.streak = Number.isFinite(Number(d.streak)) ? Math.max(0, Math.floor(Number(d.streak))) : 0;
+            profile.badges = d.badges.filter((x) => typeof x === "string");
+            profile.completedLessons = Array.isArray(d.completedLessons) ? d.completedLessons.filter((x) => typeof x === "string") : profile.completedLessons;
+            if (typeof d.perkCoins === "number" && Number.isFinite(d.perkCoins)) profile.perkCoins = Math.max(0, Math.round(d.perkCoins));
+            saveProfile();
+            renderAll();
+            status.className = "text-xs mt-2 text-emerald-400";
+            status.textContent = en ? "Progress restored!" : "Fortschritt geladen!";
+            out.value = passportCode();
+          } catch (_) {
+            status.className = "text-xs mt-2 text-rose-400";
+            status.textContent = en ? "Invalid Passport Code. Please check and try again." : "Ungültiger Code. Bitte prüfe deine Eingabe.";
+          }
+        });
+        r2.appendChild(inp); r2.appendChild(lb); c.appendChild(r2);
+        c.appendChild(status);
+      }
+
+      function buildBadges(c) {
+        const grid = mk("div", "grid grid-cols-1 sm:grid-cols-2 gap-2.5");
+        BADGE_DEFS.forEach((b) => {
+          const on = profile.badges.includes(b.id);
+          const card = mk("div", "p-3 rounded-xl border flex items-start gap-2.5 " + (on ? "bg-amber-500/10 border-amber-400/40" : "bg-slate-950/60 border-slate-800 opacity-60"));
+          card.appendChild(mk("span", "text-xl " + (on ? "" : "grayscale"), b.icon));
+          const info = mk("div");
+          info.appendChild(mk("div", "font-bold text-sm text-white", (lang === "de" ? b.de : b.en) + (on ? "" : " 🔒")));
+          info.appendChild(mk("div", "text-xs text-slate-300", lang === "de" ? b.descDe : b.descEn));
+          card.appendChild(info);
+          grid.appendChild(card);
+        });
+        c.appendChild(grid);
+      }
+
+      // =========================================================================
+      // 9. SELF-TEST: run window.runSelfTest() in the browser console
+      // =========================================================================
+      window.runSelfTest = function () {
+        const problems = [];
+        TOPICS.forEach((tp) => {
+          if (!tp.id.startsWith("m2_")) problems.push(`bad prefix ${tp.id}`);
+          [1, 2, 3].forEach((tm) => {
+            for (let run = 0; run < 500; run++) {
+              let q;
+              try { q = tp.makeQuestion(tm); } catch (e) { problems.push(`${tp.id} t${tm} threw ${e.message}`); continue; }
+              if (!q || !q.en || !q.de || !Array.isArray(q.accept) || !q.accept.length) { problems.push(`${tp.id} t${tm} missing fields`); continue; }
+              const txt = [q.en, q.de, q.hintEn, q.hintDe, q.accept.join(" ")].join(" ");
+              if (/NaN|undefined|Infinity|\[object/.test(txt)) problems.push(`${tp.id} t${tm}: ${q.en}`);
+              if (!q.hintEn || !q.hintDe) problems.push(`${tp.id} t${tm} missing hint`);
+              q.accept.forEach((a) => {
+                const shown = typeof a === "number" ? fmtNum(a, null, "en") : String(a);
+                const shownDe = typeof a === "number" ? fmtNum(a, null, "de") : String(a);
+                if (!checkAnswer(shown, q) || !checkAnswer(shownDe, q)) problems.push(`${tp.id} t${tm}: accept "${shown}" not matched`);
+                if (typeof a === "number" && (a < -1000 || a > 100000000)) problems.push(`${tp.id} t${tm}: odd answer ${a}`);
+              });
+              if (checkAnswer("999999999", q)) problems.push(`${tp.id} t${tm}: wrong answer accepted`);
+              if (Array.isArray(q.choices)) {
+                const hits = q.choices.filter((ch) => checkAnswer(String(ch), q)).length;
+                if (hits !== 1 || q.choices.length < 3) problems.push(`${tp.id} t${tm}: choices problem`);
+              }
+            }
+          });
+          [1, 2, 3].forEach((d) => { if (buildSet(tp, MASTERY_PLAN[d], d === 3).length !== (d === 3 ? 4 : 3)) problems.push(`${tp.id} set size d${d}`); });
+        });
+        for (let i = 0; i < 300; i++) {
+          setupCityRound(1);
+          if (!(game.budget >= (game.targetArea * game.unitCost * (100 - game.discPct)) / 100)) problems.push("city budget too small");
+        }
+        setupCityRound(game.round <= game.maxRounds ? game.round : 1);
+        return problems.length ? problems.slice(0, 50) : "ALL OK";
+      };
+
+      // =========================================================================
+      // 10. INIT & EVENTS
+      // =========================================================================
+      function renderAll() {
+        document.documentElement.lang = lang;
+        updateHud();
+        renderSkillPath();
+        renderTopicHeader();
+        renderCurrentTab();
+        if (modalRenderer) modalRenderer();
+      }
+
+      function setLang(l) {
+        if (lang === l) return;
+        lang = l;
+        awardBadge("bilingual_brain");
+        renderAll();
+      }
+      el("lang-en").addEventListener("click", () => setLang("en"));
+      el("lang-de").addEventListener("click", () => setLang("de"));
+      [1, 2, 3].forEach((d) => el("diff-" + d).addEventListener("click", () => {
+        if (difficulty === d) return;
+        difficulty = d;
+        startNewMasterySet();
+        resetBoss();
+        if (currentTab === "game") setupCityRound(Math.min(game.round, game.maxRounds));
+        renderAll();
+      }));
+      ["visual", "mastery", "boss", "game"].forEach((k) => el("tab-" + k).addEventListener("click", () => switchTab(k)));
+      el("btn-go-mastery").addEventListener("click", () => switchTab("mastery"));
+      el("btn-new-mastery").addEventListener("click", () => { startNewMasterySet(); renderMastery(); });
+      el("btn-open-vault").addEventListener("click", () => { parentUnlocked = false; openModal("vaultTitle", buildVault); });
+      el("btn-open-passport").addEventListener("click", () => openModal("passportTitle", buildPassport));
+      el("btn-open-badges").addEventListener("click", () => openModal("badgesTitle", buildBadges));
+      el("btn-close-modal").addEventListener("click", closeModal);
+      el("modal-backdrop").addEventListener("click", (ev) => { if (ev.target === el("modal-backdrop")) closeModal(); });
+      document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && modalRenderer) closeModal(); });
+
+      if (!profile.visitedNodes.includes(currentTopicId)) { profile.visitedNodes.push(currentTopicId); saveProfile(); }
+      startNewMasterySet();
+      switchTab("visual");
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
